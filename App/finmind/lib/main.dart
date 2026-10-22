@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:finmind/presentation/choses_mode/splash/pages/splash.dart'; 
+import 'package:finmind/presentation/choses_mode/pages/splash.dart'; 
 
 void main() {
   runApp(const MyApp());
