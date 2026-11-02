@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'reset_password_page.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -204,7 +205,14 @@ class _LoginPageState extends State<LoginPage> {
                           ),
                         ),
                         GestureDetector(
-                          onTap: () {},
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const ResetPasswordPage(),
+                              ),
+                            );
+                          },
                           child: const Text(
                             'Lupa Password?',
                             style: TextStyle(
