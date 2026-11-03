@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'register_page.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -205,7 +204,7 @@ class _LoginPageState extends State<LoginPage> {
                           ),
                         ),
                         GestureDetector(
-                          onTap: () {},
+                          onTap: () {}, // Aksi dikosongkan
                           child: const Text(
                             'Lupa Password?',
                             style: TextStyle(
@@ -348,14 +347,7 @@ class _LoginPageState extends State<LoginPage> {
                     style: TextStyle(color: Color(0xFF64748B), fontSize: 14),
                   ),
                   GestureDetector(
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const RegisterPage(),
-                        ),
-                      );
-                    },
+                    onTap: () {}, // Aksi dikosongkan
                     child: const Text(
                       'Daftar Sekarang',
                       style: TextStyle(
