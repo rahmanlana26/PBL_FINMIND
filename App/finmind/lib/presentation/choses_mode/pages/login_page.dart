@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dashboard_page.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -9,6 +10,15 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   bool _obscurePassword = true;
+
+  void _navigateToDashboard() {
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const DashboardPage(),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -250,7 +260,7 @@ class _LoginPageState extends State<LoginPage> {
                       width: double.infinity,
                       height: 52,
                       child: ElevatedButton(
-                        onPressed: () {},
+                        onPressed: _navigateToDashboard,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF2C4A6F),
                           shape: RoundedRectangleBorder(
@@ -282,7 +292,7 @@ class _LoginPageState extends State<LoginPage> {
                       width: double.infinity,
                       height: 48,
                       child: OutlinedButton(
-                        onPressed: () {},
+                        onPressed: _navigateToDashboard,
                         style: OutlinedButton.styleFrom(
                           backgroundColor: const Color(0xFFF1F5F9),
                           side: BorderSide.none,
