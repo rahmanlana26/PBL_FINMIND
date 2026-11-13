@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'login_page.dart';
-import 'tambah_pemasukan_page.dart'; 
+import 'tambah_pemasukan_page.dart';
+import 'tambah_pengeluaran_page.dart'; 
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -89,7 +90,7 @@ class _DashboardPageState extends State<DashboardPage> {
         child: ScrollConfiguration(
           behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
           child: ListView(
-            physics: const ClampingScrollPhysics(),
+            physics: const ClampingScrollPhysics(), // Gulir natural tanpa efek membal
             padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
             children: [
               // Sapaan Pengguna
@@ -206,7 +207,6 @@ class _DashboardPageState extends State<DashboardPage> {
                         Expanded(
                           child: ElevatedButton(
                             onPressed: () {
-                              // Navigasi ke halaman Tambah Pemasukan
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(builder: (context) => const TambahPemasukanPage()),
@@ -232,8 +232,10 @@ class _DashboardPageState extends State<DashboardPage> {
                         Expanded(
                           child: OutlinedButton(
                             onPressed: () {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Form Tambah Pengeluaran (Segera Hadir)')),
+                              // Navigasi ke halaman Tambah Pengeluaran
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(builder: (context) => const TambahPengeluaranPage()),
                               );
                             },
                             style: OutlinedButton.styleFrom(
