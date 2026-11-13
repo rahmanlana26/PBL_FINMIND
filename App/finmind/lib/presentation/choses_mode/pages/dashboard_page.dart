@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-
 import 'login_page.dart';
+import 'tambah_pemasukan_page.dart'; 
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -56,10 +56,7 @@ class _DashboardPageState extends State<DashboardPage> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(
-              Icons.notifications_outlined,
-              color: Color(0xFF1D3557),
-            ),
+            icon: const Icon(Icons.notifications_outlined, color: Color(0xFF1D3557)),
             onPressed: () {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('Tidak ada pemberitahuan baru.')),
@@ -93,10 +90,7 @@ class _DashboardPageState extends State<DashboardPage> {
           behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
           child: ListView(
             physics: const ClampingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(
-              horizontal: 20.0,
-              vertical: 8.0,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
             children: [
               // Sapaan Pengguna
               const Text(
@@ -110,7 +104,10 @@ class _DashboardPageState extends State<DashboardPage> {
               const SizedBox(height: 4),
               const Text(
                 'Pantau arus kas keuanganmu hari ini.',
-                style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                style: TextStyle(
+                  fontSize: 13,
+                  color: Color(0xFF64748B),
+                ),
               ),
               const SizedBox(height: 20),
 
@@ -137,17 +134,9 @@ class _DashboardPageState extends State<DashboardPage> {
                       children: const [
                         Text(
                           'Total Saldo Tersedia',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: Color(0xFF64748B),
-                            fontWeight: FontWeight.w500,
-                          ),
+                          style: TextStyle(fontSize: 13, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
                         ),
-                        Icon(
-                          Icons.visibility_outlined,
-                          color: Color(0xFF64748B),
-                          size: 18,
-                        ),
+                        Icon(Icons.visibility_outlined, color: Color(0xFF64748B), size: 18),
                       ],
                     ),
                     const SizedBox(height: 8),
@@ -160,7 +149,7 @@ class _DashboardPageState extends State<DashboardPage> {
                       ),
                     ),
                     const SizedBox(height: 16),
-
+                    
                     // Pemasukan & Pengeluaran Ringkas
                     Container(
                       padding: const EdgeInsets.all(12),
@@ -175,77 +164,33 @@ class _DashboardPageState extends State<DashboardPage> {
                             children: [
                               Container(
                                 padding: const EdgeInsets.all(6),
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFFEFF6FF),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.arrow_downward,
-                                  color: Color(0xFF3B82F6),
-                                  size: 16,
-                                ),
+                                decoration: const BoxDecoration(color: Color(0xFFEFF6FF), shape: BoxShape.circle),
+                                child: const Icon(Icons.arrow_downward, color: Color(0xFF3B82F6), size: 16),
                               ),
                               const SizedBox(width: 8),
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: const [
-                                  Text(
-                                    'Pemasukan',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      color: Color(0xFF64748B),
-                                    ),
-                                  ),
-                                  Text(
-                                    '+Rp 3.800.000',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.bold,
-                                      color: Color(0xFF1D3557),
-                                    ),
-                                  ),
+                                  Text('Pemasukan', style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                                  Text('+Rp 3.800.000', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1D3557))),
                                 ],
                               ),
                             ],
                           ),
-                          Container(
-                            height: 24,
-                            width: 1,
-                            color: const Color(0xFFE2E8F0),
-                          ),
+                          Container(height: 24, width: 1, color: const Color(0xFFE2E8F0)),
                           Row(
                             children: [
                               Container(
                                 padding: const EdgeInsets.all(6),
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFFFEF2F2),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.arrow_upward,
-                                  color: Color(0xFFEF4444),
-                                  size: 16,
-                                ),
+                                decoration: const BoxDecoration(color: Color(0xFFFEF2F2), shape: BoxShape.circle),
+                                child: const Icon(Icons.arrow_upward, color: Color(0xFFEF4444), size: 16),
                               ),
                               const SizedBox(width: 8),
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: const [
-                                  Text(
-                                    'Pengeluaran',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      color: Color(0xFF64748B),
-                                    ),
-                                  ),
-                                  Text(
-                                    '-Rp 1.350.000',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.bold,
-                                      color: Color(0xFFEF4444),
-                                    ),
-                                  ),
+                                  Text('Pengeluaran', style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                                  Text('-Rp 1.350.000', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFFEF4444))),
                                 ],
                               ),
                             ],
@@ -261,33 +206,24 @@ class _DashboardPageState extends State<DashboardPage> {
                         Expanded(
                           child: ElevatedButton(
                             onPressed: () {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Form Tambah Pemasukan'),
-                                ),
+                              // Navigasi ke halaman Tambah Pemasukan
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(builder: (context) => const TambahPemasukanPage()),
                               );
                             },
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFF2C4A6F),
                               padding: const EdgeInsets.symmetric(vertical: 12),
                               elevation: 0,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: const [
                                 Icon(Icons.add, color: Colors.white, size: 16),
                                 SizedBox(width: 4),
-                                Text(
-                                  'Pemasukan',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
+                                Text('Pemasukan', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold)),
                               ],
                             ),
                           ),
@@ -297,36 +233,21 @@ class _DashboardPageState extends State<DashboardPage> {
                           child: OutlinedButton(
                             onPressed: () {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Form Tambah Pengeluaran'),
-                                ),
+                                const SnackBar(content: Text('Form Tambah Pengeluaran (Segera Hadir)')),
                               );
                             },
                             style: OutlinedButton.styleFrom(
                               backgroundColor: const Color(0xFFEFF6FF),
                               side: BorderSide.none,
                               padding: const EdgeInsets.symmetric(vertical: 12),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: const [
-                                Icon(
-                                  Icons.remove,
-                                  color: Color(0xFF2C4A6F),
-                                  size: 16,
-                                ),
+                                Icon(Icons.remove, color: Color(0xFF2C4A6F), size: 16),
                                 SizedBox(width: 4),
-                                Text(
-                                  'Pengeluaran',
-                                  style: TextStyle(
-                                    color: Color(0xFF2C4A6F),
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
+                                Text('Pengeluaran', style: TextStyle(color: Color(0xFF2C4A6F), fontSize: 13, fontWeight: FontWeight.bold)),
                               ],
                             ),
                           ),
@@ -351,39 +272,19 @@ class _DashboardPageState extends State<DashboardPage> {
                   children: [
                     Row(
                       children: [
-                        const Icon(
-                          Icons.calendar_today_outlined,
-                          color: Color(0xFF3B82F6),
-                          size: 20,
-                        ),
+                        const Icon(Icons.calendar_today_outlined, color: Color(0xFF3B82F6), size: 20),
                         const SizedBox(width: 12),
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: const [
-                            Text(
-                              '18 Hari Menuju Kiriman',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF1D3557),
-                              ),
-                            ),
-                            Text(
-                              'Estimasi tiba 25 Mei',
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: Color(0xFF64748B),
-                              ),
-                            ),
+                            Text('18 Hari Menuju Kiriman', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1D3557))),
+                            Text('Estimasi tiba 25 Mei', style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
                           ],
                         ),
                       ],
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(10),
@@ -391,21 +292,8 @@ class _DashboardPageState extends State<DashboardPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: const [
-                          Text(
-                            'Batas Harian',
-                            style: TextStyle(
-                              fontSize: 9,
-                              color: Color(0xFF64748B),
-                            ),
-                          ),
-                          Text(
-                            'Rp 45.000/hari',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF2C4A6F),
-                            ),
-                          ),
+                          Text('Batas Harian', style: TextStyle(fontSize: 9, color: Color(0xFF64748B))),
+                          Text('Rp 45.000/hari', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF2C4A6F))),
                         ],
                       ),
                     ),
@@ -430,43 +318,18 @@ class _DashboardPageState extends State<DashboardPage> {
                         color: const Color(0xFFEFF6FF),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(
-                        Icons.lightbulb_outline,
-                        color: Color(0xFF3B82F6),
-                        size: 24,
-                      ),
+                      child: const Icon(Icons.lightbulb_outline, color: Color(0xFF3B82F6), size: 24),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: const [
-                          Text(
-                            'TIPS HEMAT KOST',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF3B82F6),
-                              letterSpacing: 0.5,
-                            ),
-                          ),
+                          Text('TIPS HEMAT KOST', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF3B82F6), letterSpacing: 0.5)),
                           SizedBox(height: 2),
-                          Text(
-                            'Masak Nasi di Kost, Hemat 40%',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF1D3557),
-                            ),
-                          ),
+                          Text('Masak Nasi di Kost, Hemat 40%', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1D3557))),
                           SizedBox(height: 2),
-                          Text(
-                            'Bisa alokasikan sisa uang jajan ke tabungan darurat semester ini.',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: Color(0xFF64748B),
-                            ),
-                          ),
+                          Text('Bisa alokasikan sisa uang jajan ke tabungan darurat semester ini.', style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
                         ],
                       ),
                     ),
@@ -492,10 +355,7 @@ class _DashboardPageState extends State<DashboardPage> {
                         width: 48,
                         height: 48,
                         color: const Color(0xFFEFF6FF),
-                        child: const Icon(
-                          Icons.analytics_outlined,
-                          color: Color(0xFF64748B),
-                        ),
+                        child: const Icon(Icons.analytics_outlined, color: Color(0xFF64748B)),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -503,22 +363,9 @@ class _DashboardPageState extends State<DashboardPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: const [
-                          Text(
-                            'Evaluasi Pengeluaran Mingguan',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF1D3557),
-                            ),
-                          ),
+                          Text('Evaluasi Pengeluaran Mingguan', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1D3557))),
                           SizedBox(height: 2),
-                          Text(
-                            '3 hari lagi menuju rekap keuangan minggu ke-',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: Color(0xFF64748B),
-                            ),
-                          ),
+                          Text('3 hari lagi menuju rekap keuangan minggu ke-', style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
                         ],
                       ),
                     ),
@@ -534,28 +381,15 @@ class _DashboardPageState extends State<DashboardPage> {
                 children: [
                   const Text(
                     'Aktivitas Terakhir',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF1D3557),
-                    ),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF1D3557)),
                   ),
                   TextButton(
                     onPressed: () {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Membuka Semua Riwayat Aktivitas'),
-                        ),
+                        const SnackBar(content: Text('Membuka Semua Riwayat Aktivitas')),
                       );
                     },
-                    child: const Text(
-                      'Lihat Semua >',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: Color(0xFF3B82F6),
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                    child: const Text('Lihat Semua >', style: TextStyle(fontSize: 13, color: Color(0xFF3B82F6), fontWeight: FontWeight.w600)),
                   ),
                 ],
               ),
@@ -640,9 +474,7 @@ class _DashboardPageState extends State<DashboardPage> {
         children: [
           Icon(
             icon,
-            color: isSelected
-                ? const Color(0xFF2C4A6F)
-                : const Color(0xFF94A3B8),
+            color: isSelected ? const Color(0xFF2C4A6F) : const Color(0xFF94A3B8),
             size: 24,
           ),
           const SizedBox(height: 4),
@@ -651,9 +483,7 @@ class _DashboardPageState extends State<DashboardPage> {
             style: TextStyle(
               fontSize: 12,
               fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-              color: isSelected
-                  ? const Color(0xFF2C4A6F)
-                  : const Color(0xFF94A3B8),
+              color: isSelected ? const Color(0xFF2C4A6F) : const Color(0xFF94A3B8),
             ),
           ),
         ],
@@ -692,43 +522,20 @@ class _DashboardPageState extends State<DashboardPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF1D3557),
-                  ),
-                ),
+                Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1D3557))),
                 const SizedBox(height: 2),
                 Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
                         color: const Color(0xFFF1F5F9),
                         borderRadius: BorderRadius.circular(4),
                       ),
-                      child: Text(
-                        category,
-                        style: const TextStyle(
-                          fontSize: 10,
-                          color: Color(0xFF64748B),
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
+                      child: Text(category, style: const TextStyle(fontSize: 10, color: Color(0xFF64748B), fontWeight: FontWeight.w500)),
                     ),
                     const SizedBox(width: 6),
-                    Text(
-                      time,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: Color(0xFF94A3B8),
-                      ),
-                    ),
+                    Text(time, style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
                   ],
                 ),
               ],
@@ -737,19 +544,9 @@ class _DashboardPageState extends State<DashboardPage> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(
-                amount,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                  color: amountColor,
-                ),
-              ),
+              Text(amount, style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: amountColor)),
               const SizedBox(height: 2),
-              Text(
-                type,
-                style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8)),
-              ),
+              Text(type, style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8))),
             ],
           ),
         ],
