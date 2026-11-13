@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'register_page.dart';
+import 'reset_password_page.dart';
 import 'dashboard_page.dart';
 
 class LoginPage extends StatefulWidget {
@@ -10,15 +12,6 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   bool _obscurePassword = true;
-
-  void _navigateToDashboard() {
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const DashboardPage(),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +33,6 @@ class _LoginPageState extends State<LoginPage> {
                     constraints: const BoxConstraints(),
                   ),
                   const SizedBox(width: 16),
-                  // Logo Gambar
                   Container(
                     width: 36,
                     height: 36,
@@ -63,7 +55,6 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  // Teks Masuk
                   const Text(
                     'Login',
                     style: TextStyle(
@@ -73,7 +64,6 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ),
                   const Spacer(),
-                  // Icon Profil Kanan
                   Container(
                     decoration: BoxDecoration(
                       color: const Color(0xFF1D3557),
@@ -102,12 +92,12 @@ class _LoginPageState extends State<LoginPage> {
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                    color: const Color(0xFFE2E8F0), // Garis tepi card lebih tajam
+                    color: const Color(0xFFE2E8F0),
                     width: 1,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.06), // Bayangan lebih solid
+                      color: Colors.black.withOpacity(0.06),
                       blurRadius: 8,
                       offset: const Offset(0, 3),
                     ),
@@ -161,12 +151,12 @@ class _LoginPageState extends State<LoginPage> {
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(24),
                   border: Border.all(
-                    color: const Color(0xFFE2E8F0), // Garis tepi card lebih tajam
+                    color: const Color(0xFFE2E8F0),
                     width: 1,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.06), // Bayangan lebih solid
+                      color: Colors.black.withOpacity(0.06),
                       blurRadius: 8,
                       offset: const Offset(0, 3),
                     ),
@@ -175,7 +165,6 @@ class _LoginPageState extends State<LoginPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Input Email
                     const Text(
                       'Email',
                       style: TextStyle(
@@ -201,7 +190,7 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Input Kata Sandi & Lupa Password
+                    // Input Kata Sandi & Lupa Password (Menuju ResetPasswordPage)
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -214,7 +203,12 @@ class _LoginPageState extends State<LoginPage> {
                           ),
                         ),
                         GestureDetector(
-                          onTap: () {}, // Aksi dikosongkan
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (context) => const ResetPasswordPage()),
+                            );
+                          },
                           child: const Text(
                             'Lupa Password?',
                             style: TextStyle(
@@ -255,12 +249,17 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                     const SizedBox(height: 24),
 
-                    // Tombol Masuk Utama
+                    // Tombol Masuk Utama (Menuju DashboardPage)
                     SizedBox(
                       width: double.infinity,
                       height: 52,
                       child: ElevatedButton(
-                        onPressed: _navigateToDashboard,
+                        onPressed: () {
+                          Navigator.pushReplacement(
+                            context,
+                            MaterialPageRoute(builder: (context) => const DashboardPage()),
+                          );
+                        },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF2C4A6F),
                           shape: RoundedRectangleBorder(
@@ -287,12 +286,17 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                     const SizedBox(height: 14),
 
-                    // Tombol Masuk Biometrik
+                    // Tombol Masuk Biometrik (Menuju DashboardPage)
                     SizedBox(
                       width: double.infinity,
                       height: 48,
                       child: OutlinedButton(
-                        onPressed: _navigateToDashboard,
+                        onPressed: () {
+                          Navigator.pushReplacement(
+                            context,
+                            MaterialPageRoute(builder: (context) => const DashboardPage()),
+                          );
+                        },
                         style: OutlinedButton.styleFrom(
                           backgroundColor: const Color(0xFFF1F5F9),
                           side: BorderSide.none,
@@ -322,7 +326,7 @@ class _LoginPageState extends State<LoginPage> {
               ),
               const SizedBox(height: 16),
 
-              // 4. Banner Keamanan (Aman Terenkripsi)
+              // 4. Banner Keamanan
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 decoration: BoxDecoration(
@@ -346,7 +350,7 @@ class _LoginPageState extends State<LoginPage> {
                 ),
               ),
               
-              // 5. Footer
+              // 5. Footer (Menuju RegisterPage)
               const SizedBox(height: 40),
 
               Row(
@@ -357,7 +361,12 @@ class _LoginPageState extends State<LoginPage> {
                     style: TextStyle(color: Color(0xFF64748B), fontSize: 14),
                   ),
                   GestureDetector(
-                    onTap: () {}, // Aksi dikosongkan
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (context) => const RegisterPage()),
+                      );
+                    },
                     child: const Text(
                       'Daftar Sekarang',
                       style: TextStyle(
