@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'login_page.dart';
 import 'tambah_pemasukan_page.dart';
-import 'tambah_pengeluaran_page.dart'; 
+import 'tambah_pengeluaran_page.dart';
+import 'transaksi_page.dart'; 
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -14,28 +15,16 @@ class _DashboardPageState extends State<DashboardPage> {
   int _currentIndex = 0;
 
   void _onItemTapped(int index) {
-    setState(() {
-      _currentIndex = index;
-    });
-
-    switch (index) {
-      case 0:
-        break;
-      case 1:
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Navigasi ke Halaman Transaksi')),
-        );
-        break;
-      case 2:
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Navigasi ke Halaman Anggaran')),
-        );
-        break;
-      case 3:
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Navigasi ke Halaman Wawasan')),
-        );
-        break;
+    if (index == 1) {
+      // Pindah ke Halaman Transaksi
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const TransaksiPage()),
+      );
+    } else if (index == 2) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Halaman Anggaran (Segera Hadir)')));
+    } else if (index == 3) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Halaman Wawasan (Segera Hadir)')));
     }
   }
 
@@ -207,6 +196,7 @@ class _DashboardPageState extends State<DashboardPage> {
                         Expanded(
                           child: ElevatedButton(
                             onPressed: () {
+                              // Navigasi ke halaman Tambah Pemasukan
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(builder: (context) => const TambahPemasukanPage()),
@@ -387,8 +377,10 @@ class _DashboardPageState extends State<DashboardPage> {
                   ),
                   TextButton(
                     onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Membuka Semua Riwayat Aktivitas')),
+                      // Langsung mengarah ke tab Riwayat Transaksi saat diklik "Lihat Semua"
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(builder: (context) => const TransaksiPage()),
                       );
                     },
                     child: const Text('Lihat Semua >', style: TextStyle(fontSize: 13, color: Color(0xFF3B82F6), fontWeight: FontWeight.w600)),
