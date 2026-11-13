@@ -9,7 +9,12 @@ class TambahPemasukanPage extends StatefulWidget {
 
 class _TambahPemasukanPageState extends State<TambahPemasukanPage> {
   String _kategoriTerpilih = 'Uang Saku';
+  
+  // 1. Variabel penyimpan tanggal & controller untuk TextField nominal
+  DateTime _tanggalTerpilih = DateTime.now();
+  final TextEditingController _nominalController = TextEditingController();
 
+  // Aman dari bug copy-paste
   final _daftarKategori = [
     {'icon': Icons.people_outline, 'title': 'Uang Saku', 'subtitle': 'Orang Tua'},
     {'icon': Icons.school_outlined, 'title': 'Beasiswa', 'subtitle': 'Kampus / Lembaga'},
@@ -18,6 +23,71 @@ class _TambahPemasukanPageState extends State<TambahPemasukanPage> {
     {'icon': Icons.emoji_events_outlined, 'title': 'Hadiah Lomba', 'subtitle': 'Prestasi & Bonus'},
     {'icon': Icons.more_horiz, 'title': 'Lainnya', 'subtitle': 'Pemasukan lain'},
   ];
+
+  @override
+  void dispose() {
+    _nominalController.dispose();
+    super.dispose();
+  }
+
+  // 2. Fungsi menambahkan nominal
+  void _tambahNominal(int tambahan) {
+    int nominalSaatIni = 0;
+    if (_nominalController.text.isNotEmpty) {
+      String teksBersih = _nominalController.text.replaceAll('.', '');
+      nominalSaatIni = int.tryParse(teksBersih) ?? 0;
+    }
+    
+    int total = nominalSaatIni + tambahan;
+    _nominalController.text = total.toString();
+    _nominalController.selection = TextSelection.fromPosition(
+      TextPosition(offset: _nominalController.text.length),
+    );
+  }
+
+  // 3. Fungsi reset nominal
+  void _resetNominal() {
+    _nominalController.clear();
+  }
+
+  // 4. Fungsi memunculkan kalender
+  Future<void> _pilihTanggal(BuildContext context) async {
+    final DateTime? tanggalBaru = await showDatePicker(
+      context: context,
+      initialDate: _tanggalTerpilih,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2030),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: Color(0xFF2C4A6F),
+              onPrimary: Colors.white,
+              onSurface: Color(0xFF1D3557),
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+    if (tanggalBaru != null && tanggalBaru != _tanggalTerpilih) {
+      setState(() {
+        _tanggalTerpilih = tanggalBaru;
+      });
+    }
+  }
+
+  // Fungsi merapikan format tanggal
+  String _formatTanggalRapi(DateTime date) {
+    List<String> namaBulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'];
+    final sekarang = DateTime.now();
+    String awalan = '';
+    
+    if (date.year == sekarang.year && date.month == sekarang.month && date.day == sekarang.day) {
+      awalan = 'Hari Ini, ';
+    }
+    return '$awalan${date.day} ${namaBulan[date.month - 1]} ${date.year}';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -86,7 +156,7 @@ class _TambahPemasukanPageState extends State<TambahPemasukanPage> {
               ),
               const SizedBox(height: 24),
 
-              // Card Nominal
+              // Card Nominal Pemasukan
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
@@ -99,9 +169,18 @@ class _TambahPemasukanPageState extends State<TambahPemasukanPage> {
                   children: [
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: const [
-                        Text('NOMINAL PEMASUKAN •', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B))),
-                        Text('IDR Rupiah', style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                      children: [
+                        const Text('NOMINAL PEMASUKAN •', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B))),
+                        GestureDetector(
+                          onTap: _resetNominal,
+                          child: Row(
+                            children: const [
+                              Icon(Icons.refresh, size: 12, color: Color(0xFF64748B)),
+                              SizedBox(width: 4),
+                              Text('Reset', style: TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.bold)),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 12),
@@ -110,20 +189,17 @@ class _TambahPemasukanPageState extends State<TambahPemasukanPage> {
                         const Text('Rp ', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF3B82F6))),
                         Expanded(
                           child: TextField(
+                            controller: _nominalController, // Terhubung ke controller
                             keyboardType: TextInputType.number,
                             style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: Color(0xFF1D3557)),
                             decoration: const InputDecoration(
                               hintText: '0',
+                              hintStyle: TextStyle(color: Color(0xFF94A3B8)),
                               border: InputBorder.none,
                               isDense: true,
                               contentPadding: EdgeInsets.zero,
                             ),
                           ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: const BoxDecoration(color: Color(0xFFEFF6FF), shape: BoxShape.circle),
-                          child: const Icon(Icons.close, size: 16, color: Color(0xFF3B82F6)),
                         ),
                       ],
                     ),
@@ -132,11 +208,11 @@ class _TambahPemasukanPageState extends State<TambahPemasukanPage> {
                       scrollDirection: Axis.horizontal,
                       child: Row(
                         children: [
-                          _buildNominalCepat('+Rp 50.000'),
+                          _buildNominalCepat('+Rp 50.000', 50000),
                           const SizedBox(width: 8),
-                          _buildNominalCepat('+Rp 100.000'),
+                          _buildNominalCepat('+Rp 100.000', 100000),
                           const SizedBox(width: 8),
-                          _buildNominalCepat('+Rp 500.000'),
+                          _buildNominalCepat('+Rp 500.000', 500000),
                         ],
                       ),
                     ),
@@ -166,7 +242,6 @@ class _TambahPemasukanPageState extends State<TambahPemasukanPage> {
                 itemCount: _daftarKategori.length,
                 itemBuilder: (context, index) {
                   final kategori = _daftarKategori[index];
-                  // Ekstraksi nilai dengan aman
                   final title = kategori['title'].toString();
                   final subtitle = kategori['subtitle'].toString();
                   final icon = kategori['icon'] as IconData;
@@ -210,34 +285,7 @@ class _TambahPemasukanPageState extends State<TambahPemasukanPage> {
               ),
               const SizedBox(height: 24),
 
-              // Detail Transaksi
-              Container(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                ),
-                child: Column(
-                  children: [
-                    _buildBarisDetail(
-                      icon: Icons.calendar_today_outlined,
-                      title: 'Tanggal Penerimaan',
-                      value: 'Hari Ini, 24 Okt 2024',
-                      actionText: 'Atur',
-                    ),
-                    const Divider(height: 1, color: Color(0xFFF1F5F9)),
-                    _buildBarisDetail(
-                      icon: Icons.credit_card_outlined,
-                      title: 'Masuk ke Rekening / E-Wallet',
-                      value: 'Bank Mandiri • 4209',
-                      actionText: 'Ubah',
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              // Catatan / Keterangan
+              // Detail Transaksi (Disamakan dengan halaman Pengeluaran)
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
@@ -248,13 +296,51 @@ class _TambahPemasukanPageState extends State<TambahPemasukanPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: const [
-                        Text('Catatan / Keterangan', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-                        Text('Opsional', style: TextStyle(fontSize: 10, color: Color(0xFF94A3B8))),
-                      ],
+                    const Text('Tanggal Penerimaan', style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                    const SizedBox(height: 8),
+                    // Tanggal Terhubung dengan Kalender
+                    GestureDetector(
+                      onTap: () => _pilihTanggal(context),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.calendar_today_outlined, color: Color(0xFF64748B), size: 18),
+                            const SizedBox(width: 12),
+                            Expanded(child: Text(_formatTanggalRapi(_tanggalTerpilih), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1D3557)))),
+                            const Icon(Icons.keyboard_arrow_down, color: Color(0xFF64748B)),
+                          ],
+                        ),
+                      ),
                     ),
+                    const SizedBox(height: 16),
+
+                    const Text('Masuk ke Rekening / E-Wallet', style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                      ),
+                      child: Row(
+                        children: const [
+                          Icon(Icons.account_balance, color: Color(0xFF64748B), size: 18),
+                          SizedBox(width: 12),
+                          Expanded(child: Text('Bank Mandiri • 4209', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1D3557)))),
+                          Icon(Icons.unfold_more, color: Color(0xFF64748B)),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    const Text('Catatan / Keterangan', style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
                     const SizedBox(height: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -265,9 +351,9 @@ class _TambahPemasukanPageState extends State<TambahPemasukanPage> {
                       child: const TextField(
                         decoration: InputDecoration(
                           hintText: 'Contoh: Uang saku bulanan dari Ibu',
-                          hintStyle: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                          hintStyle: TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
                           border: InputBorder.none,
-                          icon: Icon(Icons.edit_note, color: Color(0xFF64748B), size: 20),
+                          icon: Icon(Icons.edit_note, color: Color(0xFF64748B), size: 18),
                         ),
                       ),
                     ),
@@ -332,44 +418,17 @@ class _TambahPemasukanPageState extends State<TambahPemasukanPage> {
     );
   }
 
-  Widget _buildNominalCepat(String text) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: BoxDecoration(
-        color: const Color(0xFFEFF6FF),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(text, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF3B82F6))),
-    );
-  }
-
-  Widget _buildBarisDetail({required IconData icon, required String title, required String value, required String actionText}) {
-    return Padding(
-      padding: const EdgeInsets.all(16.0),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: const BoxDecoration(color: Color(0xFFEFF6FF), shape: BoxShape.circle),
-            child: Icon(icon, color: const Color(0xFF3B82F6), size: 18),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
-                const SizedBox(height: 2),
-                Text(value, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1D3557))),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(8)),
-            child: Text(actionText, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF3B82F6))),
-          ),
-        ],
+  // Fungsi builder tombol ditambahkan parameter nilai
+  Widget _buildNominalCepat(String text, int amount) {
+    return GestureDetector(
+      onTap: () => _tambahNominal(amount),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF1F5F9),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Text(text, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF64748B))),
       ),
     );
   }
