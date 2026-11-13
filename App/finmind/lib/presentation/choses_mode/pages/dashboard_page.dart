@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'login_page.dart';
 import 'tambah_pemasukan_page.dart';
 import 'tambah_pengeluaran_page.dart';
-import 'transaksi_page.dart'; 
+import 'transaksi_page.dart';
+import 'profile_page.dart'; 
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -12,11 +13,10 @@ class DashboardPage extends StatefulWidget {
 }
 
 class _DashboardPageState extends State<DashboardPage> {
-  int _currentIndex = 0;
+  int _currentIndex = 0; 
 
   void _onItemTapped(int index) {
     if (index == 1) {
-      // Pindah ke Halaman Transaksi
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => const TransaksiPage()),
@@ -54,6 +54,7 @@ class _DashboardPageState extends State<DashboardPage> {
             },
           ),
           const SizedBox(width: 4),
+          // Ikon Profil sekarang mengarah ke ProfilePage
           Padding(
             padding: const EdgeInsets.only(right: 16.0),
             child: Container(
@@ -62,12 +63,12 @@ class _DashboardPageState extends State<DashboardPage> {
                 shape: BoxShape.circle,
               ),
               child: IconButton(
-                icon: const Icon(Icons.logout, color: Colors.white, size: 18),
-                tooltip: 'Keluar',
+                icon: const Icon(Icons.person, color: Colors.white, size: 18),
+                tooltip: 'Profil Saya',
                 onPressed: () {
-                  Navigator.pushReplacement(
+                  Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (context) => const LoginPage()),
+                    MaterialPageRoute(builder: (context) => const ProfilePage()),
                   );
                 },
               ),
@@ -79,10 +80,9 @@ class _DashboardPageState extends State<DashboardPage> {
         child: ScrollConfiguration(
           behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
           child: ListView(
-            physics: const ClampingScrollPhysics(), // Gulir natural tanpa efek membal
+            physics: const ClampingScrollPhysics(),
             padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
             children: [
-              // Sapaan Pengguna
               const Text(
                 'Halo, Meita 👋',
                 style: TextStyle(
@@ -101,7 +101,7 @@ class _DashboardPageState extends State<DashboardPage> {
               ),
               const SizedBox(height: 20),
 
-              // 2. Card Total Saldo Tersedia
+              // Card Total Saldo
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
@@ -140,7 +140,6 @@ class _DashboardPageState extends State<DashboardPage> {
                     ),
                     const SizedBox(height: 16),
                     
-                    // Pemasukan & Pengeluaran Ringkas
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
@@ -190,13 +189,11 @@ class _DashboardPageState extends State<DashboardPage> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Tombol Aksi Cepat Fungsional
                     Row(
                       children: [
                         Expanded(
                           child: ElevatedButton(
                             onPressed: () {
-                              // Navigasi ke halaman Tambah Pemasukan
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(builder: (context) => const TambahPemasukanPage()),
@@ -222,7 +219,6 @@ class _DashboardPageState extends State<DashboardPage> {
                         Expanded(
                           child: OutlinedButton(
                             onPressed: () {
-                              // Navigasi ke halaman Tambah Pengeluaran
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(builder: (context) => const TambahPengeluaranPage()),
@@ -251,7 +247,7 @@ class _DashboardPageState extends State<DashboardPage> {
               ),
               const SizedBox(height: 16),
 
-              // 3. Info Batas Harian / Kiriman
+              // Info Batas Harian
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -294,7 +290,7 @@ class _DashboardPageState extends State<DashboardPage> {
               ),
               const SizedBox(height: 16),
 
-              // 4. Tips Hemat Card
+              // Tips Hemat
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -329,45 +325,9 @@ class _DashboardPageState extends State<DashboardPage> {
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
-
-              // 5. Evaluasi Pengeluaran Mingguan
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
-                ),
-                child: Row(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        width: 48,
-                        height: 48,
-                        color: const Color(0xFFEFF6FF),
-                        child: const Icon(Icons.analytics_outlined, color: Color(0xFF64748B)),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: const [
-                          Text('Evaluasi Pengeluaran Mingguan', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1D3557))),
-                          SizedBox(height: 2),
-                          Text('3 hari lagi menuju rekap keuangan minggu ke-', style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
-                        ],
-                      ),
-                    ),
-                    const Icon(Icons.chevron_right, color: Color(0xFF64748B)),
-                  ],
-                ),
-              ),
               const SizedBox(height: 24),
 
-              // 6. Aktivitas Terakhir
+              // Aktivitas Terakhir
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -377,7 +337,6 @@ class _DashboardPageState extends State<DashboardPage> {
                   ),
                   TextButton(
                     onPressed: () {
-                      // Langsung mengarah ke tab Riwayat Transaksi saat diklik "Lihat Semua"
                       Navigator.pushReplacement(
                         context,
                         MaterialPageRoute(builder: (context) => const TransaksiPage()),
@@ -389,7 +348,6 @@ class _DashboardPageState extends State<DashboardPage> {
               ),
               const SizedBox(height: 8),
 
-              // List Item Aktivitas 1
               _buildActivityItem(
                 icon: Icons.restaurant_menu,
                 title: 'Makan Siang Warteg',
@@ -400,8 +358,6 @@ class _DashboardPageState extends State<DashboardPage> {
                 type: 'Tunai',
               ),
               const SizedBox(height: 8),
-
-              // List Item Aktivitas 2
               _buildActivityItem(
                 icon: Icons.menu_book_outlined,
                 title: 'Fotokopi Modul Kuliah',
@@ -411,24 +367,11 @@ class _DashboardPageState extends State<DashboardPage> {
                 amountColor: const Color(0xFF1D3557),
                 type: 'QRIS',
               ),
-              const SizedBox(height: 8),
-
-              // List Item Aktivitas 3
-              _buildActivityItem(
-                icon: Icons.account_balance_wallet_outlined,
-                title: 'Kiriman Uang Saku Ortu',
-                category: 'Transfer',
-                time: '01 Mei 08:30',
-                amount: '+Rp 1.500.000',
-                amountColor: const Color(0xFF10B981),
-                type: 'Rekening Bank',
-              ),
               const SizedBox(height: 30),
             ],
           ),
         ),
       ),
-      // Bilah Navigasi Bawah Fungsional Berbentuk Pil
       bottomNavigationBar: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         color: const Color(0xFFF8FAFC),

@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-
 import 'dart:ui';
-
-import 'dashboard_page.dart';
+import 'dashboard_page.dart'; 
+import 'profile_page.dart'; // Import halaman profil
 
 class TransaksiPage extends StatefulWidget {
   const TransaksiPage({super.key});
@@ -12,10 +11,9 @@ class TransaksiPage extends StatefulWidget {
 }
 
 class _TransaksiPageState extends State<TransaksiPage> {
-  int _currentIndex = 1;
+  int _currentIndex = 1; 
   String _filterAktif = 'Semua';
 
-  // Data tiruan transaksi
   final List _semuaTransaksi = [
     {
       'icon': Icons.fastfood_outlined,
@@ -24,8 +22,6 @@ class _TransaksiPageState extends State<TransaksiPage> {
       'waktu': 'Hari Ini, 12:35 • QRIS GoPay',
       'jumlah': '-Rp 18.000',
       'tipe': 'Pengeluaran',
-      'tanggalHeader': 'Hari Ini — 24 Oktober 2024',
-      'totalHeader': '-Rp 43.000',
     },
     {
       'icon': Icons.directions_bus_outlined,
@@ -34,8 +30,6 @@ class _TransaksiPageState extends State<TransaksiPage> {
       'waktu': 'Hari Ini, 07:15 • Flazz Mandiri',
       'jumlah': '-Rp 25.000',
       'tipe': 'Pengeluaran',
-      'tanggalHeader': 'Hari Ini — 24 Oktober 2024',
-      'totalHeader': '-Rp 43.000',
     },
     {
       'icon': Icons.payments_outlined,
@@ -44,8 +38,6 @@ class _TransaksiPageState extends State<TransaksiPage> {
       'waktu': 'Kemarin, 16:40 • Bank BNI',
       'jumlah': '+Rp 800.000',
       'tipe': 'Pemasukan',
-      'tanggalHeader': 'Kemarin — 23 Oktober 2024',
-      'totalHeader': '+Rp 763.000 Net',
     },
     {
       'icon': Icons.school_outlined,
@@ -54,8 +46,6 @@ class _TransaksiPageState extends State<TransaksiPage> {
       'waktu': 'Kemarin, 13:10 • Tunai',
       'jumlah': '-Rp 15.000',
       'tipe': 'Pengeluaran',
-      'tanggalHeader': 'Kemarin — 23 Oktober 2024',
-      'totalHeader': '+Rp 763.000 Net',
     },
     {
       'icon': Icons.local_cafe_outlined,
@@ -64,8 +54,6 @@ class _TransaksiPageState extends State<TransaksiPage> {
       'waktu': 'Kemarin, 10:05 • QRIS Dana',
       'jumlah': '-Rp 22.000',
       'tipe': 'Pengeluaran',
-      'tanggalHeader': 'Kemarin — 23 Oktober 2024',
-      'totalHeader': '+Rp 763.000 Net',
     },
     {
       'icon': Icons.wifi,
@@ -74,8 +62,6 @@ class _TransaksiPageState extends State<TransaksiPage> {
       'waktu': '20 Okt, 18:22 • ShopeePay',
       'jumlah': '-Rp 75.000',
       'tipe': 'Pengeluaran',
-      'tanggalHeader': '20 Oktober 2024 — Minggu Lalu',
-      'totalHeader': '-Rp 75.000',
     },
   ];
 
@@ -86,13 +72,9 @@ class _TransaksiPageState extends State<TransaksiPage> {
         MaterialPageRoute(builder: (context) => const DashboardPage()),
       );
     } else if (index == 2) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Halaman Anggaran (Segera Hadir)')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Halaman Anggaran (Segera Hadir)')));
     } else if (index == 3) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Halaman Wawasan (Segera Hadir)')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Halaman Wawasan (Segera Hadir)')));
     }
   }
 
@@ -110,33 +92,29 @@ class _TransaksiPageState extends State<TransaksiPage> {
       appBar: AppBar(
         backgroundColor: const Color(0xFFF8FAFC),
         elevation: 0,
-        automaticallyImplyLeading: false,
+        automaticallyImplyLeading: false, 
         title: const Text(
           'FinMind',
-          style: TextStyle(
-            color: Color(0xFF1D3557),
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(color: Color(0xFF1D3557), fontSize: 22, fontWeight: FontWeight.bold),
         ),
         actions: [
           IconButton(
-            icon: const Icon(
-              Icons.notifications_outlined,
-              color: Color(0xFF1D3557),
-            ),
+            icon: const Icon(Icons.notifications_outlined, color: Color(0xFF1D3557)),
             onPressed: () {},
           ),
+          // Ikon Profil sekarang mengarah ke ProfilePage
           Padding(
             padding: const EdgeInsets.only(right: 16.0),
             child: Container(
-              decoration: const BoxDecoration(
-                color: Color(0xFF1D3557),
-                shape: BoxShape.circle,
-              ),
+              decoration: const BoxDecoration(color: Color(0xFF1D3557), shape: BoxShape.circle),
               child: IconButton(
                 icon: const Icon(Icons.person, color: Colors.white, size: 18),
-                onPressed: () {},
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const ProfilePage()),
+                  );
+                },
               ),
             ),
           ),
@@ -150,12 +128,9 @@ class _TransaksiPageState extends State<TransaksiPage> {
           ),
           child: ListView(
             physics: const ClampingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(
-              horizontal: 20.0,
-              vertical: 12.0,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 12.0),
             children: [
-              // 1. Kolom Pencarian & Tombol Filter
+              // Kolom Pencarian
               Row(
                 children: [
                   Expanded(
@@ -167,16 +142,9 @@ class _TransaksiPageState extends State<TransaksiPage> {
                       ),
                       child: const TextField(
                         decoration: InputDecoration(
-                          icon: Icon(
-                            Icons.search,
-                            color: Color(0xFF64748B),
-                            size: 20,
-                          ),
+                          icon: Icon(Icons.search, color: Color(0xFF64748B), size: 20),
                           hintText: 'Cari transaksi, toko, atau catatan..',
-                          hintStyle: TextStyle(
-                            fontSize: 13,
-                            color: Color(0xFF94A3B8),
-                          ),
+                          hintStyle: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
                           border: InputBorder.none,
                         ),
                       ),
@@ -189,20 +157,16 @@ class _TransaksiPageState extends State<TransaksiPage> {
                       color: const Color(0xFFEFF6FF),
                       borderRadius: BorderRadius.circular(16),
                     ),
-                    child: const Icon(
-                      Icons.tune,
-                      color: Color(0xFF3B82F6),
-                      size: 20,
-                    ),
+                    child: const Icon(Icons.tune, color: Color(0xFF3B82F6), size: 20),
                   ),
                 ],
               ),
               const SizedBox(height: 16),
 
-              // 2. Chip Filter Kategori (Bisa digeser)
+              // Filter Kategori
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
-                physics: const BouncingScrollPhysics(),
+                physics: const BouncingScrollPhysics(), 
                 child: Row(
                   children: [
                     _buildFilterChip('Semua'),
@@ -223,7 +187,7 @@ class _TransaksiPageState extends State<TransaksiPage> {
               ),
               const SizedBox(height: 20),
 
-              // 3. Card Arus Kas
+              // Card Arus Kas
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
@@ -239,39 +203,15 @@ class _TransaksiPageState extends State<TransaksiPage> {
                       children: [
                         Row(
                           children: const [
-                            Icon(
-                              Icons.circle,
-                              size: 8,
-                              color: Color(0xFF1D3557),
-                            ),
+                            Icon(Icons.circle, size: 8, color: Color(0xFF1D3557)),
                             SizedBox(width: 8),
-                            Text(
-                              'Arus Kas • Oktober 2024',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF1D3557),
-                              ),
-                            ),
+                            Text('Arus Kas • Oktober 2024', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF1D3557))),
                           ],
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF1F5F9),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Text(
-                            'Bulan Berjalan',
-                            style: TextStyle(
-                              fontSize: 10,
-                              color: Color(0xFF64748B),
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(12)),
+                          child: const Text('Bulan Berjalan', style: TextStyle(fontSize: 10, color: Color(0xFF64748B), fontWeight: FontWeight.w600)),
                         ),
                       ],
                     ),
@@ -279,37 +219,25 @@ class _TransaksiPageState extends State<TransaksiPage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        _buildKolomArusKas(
-                          'Pemasukan',
-                          'Rp 3.800.000',
-                          const Color(0xFF1D3557),
-                        ),
-                        _buildKolomArusKas(
-                          'Pengeluaran',
-                          'Rp 1.350.000',
-                          const Color(0xFF1D3557),
-                        ),
-                        _buildKolomArusKas(
-                          'Sisa Saldo',
-                          'Rp 2.450.000',
-                          const Color(0xFF3B82F6),
-                        ),
+                        _buildKolomArusKas('Pemasukan', 'Rp 3.800.000', const Color(0xFF1D3557)),
+                        _buildKolomArusKas('Pengeluaran', 'Rp 1.350.000', const Color(0xFF1D3557)),
+                        _buildKolomArusKas('Sisa Saldo', 'Rp 2.450.000', const Color(0xFF3B82F6)),
                       ],
                     ),
                     const SizedBox(height: 20),
                     Container(
                       height: 6,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFBFDBFE),
+                        color: const Color(0xFFBFDBFE), 
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Row(
                         children: [
                           Expanded(
-                            flex: 35,
+                            flex: 35, 
                             child: Container(
                               decoration: BoxDecoration(
-                                color: const Color(0xFF2C4A6F),
+                                color: const Color(0xFF2C4A6F), 
                                 borderRadius: BorderRadius.circular(10),
                               ),
                             ),
@@ -318,62 +246,19 @@ class _TransaksiPageState extends State<TransaksiPage> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: const [
-                            Icon(
-                              Icons.circle,
-                              size: 6,
-                              color: Color(0xFF2C4A6F),
-                            ),
-                            SizedBox(width: 4),
-                            Text(
-                              '35.5% Terpakai',
-                              style: TextStyle(
-                                fontSize: 10,
-                                color: Color(0xFF64748B),
-                              ),
-                            ),
-                          ],
-                        ),
-                        Row(
-                          children: const [
-                            Icon(
-                              Icons.circle,
-                              size: 6,
-                              color: Color(0xFF93C5FD),
-                            ),
-                            SizedBox(width: 4),
-                            Text(
-                              '64.5% Aman',
-                              style: TextStyle(
-                                fontSize: 10,
-                                color: Color(0xFF64748B),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
                   ],
                 ),
               ),
               const SizedBox(height: 24),
 
-              // 4. Daftar Transaksi yang Dinamis Berdasarkan Filter
+              // Daftar Transaksi Dinamis
               transaksiTampil.isEmpty
                   ? const Padding(
                       padding: EdgeInsets.symmetric(vertical: 40.0),
                       child: Center(
                         child: Text(
                           'Tidak ada transaksi untuk kategori ini.',
-                          style: TextStyle(
-                            color: Color(0xFF94A3B8),
-                            fontSize: 13,
-                          ),
+                          style: TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
                         ),
                       ),
                     )
@@ -397,26 +282,15 @@ class _TransaksiPageState extends State<TransaksiPage> {
                     ),
 
               const SizedBox(height: 20),
-              // Footer Sinkronisasi
               Column(
                 children: [
                   Container(
                     padding: const EdgeInsets.all(8),
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFEFF6FF),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.cloud_done_outlined,
-                      color: Color(0xFF3B82F6),
-                      size: 16,
-                    ),
+                    decoration: const BoxDecoration(color: Color(0xFFEFF6FF), shape: BoxShape.circle),
+                    child: const Icon(Icons.cloud_done_outlined, color: Color(0xFF3B82F6), size: 16),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
-                    'Semua catatan transaksi sinkron & aman',
-                    style: TextStyle(fontSize: 10, color: Color(0xFF94A3B8)),
-                  ),
+                  const Text('Semua catatan transaksi sinkron & aman', style: TextStyle(fontSize: 10, color: Color(0xFF94A3B8))),
                 ],
               ),
               const SizedBox(height: 40),
@@ -424,7 +298,6 @@ class _TransaksiPageState extends State<TransaksiPage> {
           ),
         ),
       ),
-      // Bilah Navigasi Bawah
       bottomNavigationBar: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         color: const Color(0xFFF8FAFC),
@@ -434,11 +307,7 @@ class _TransaksiPageState extends State<TransaksiPage> {
             color: Colors.white,
             borderRadius: BorderRadius.circular(30),
             boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.06),
-                blurRadius: 10,
-                offset: const Offset(0, -2),
-              ),
+              BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 10, offset: const Offset(0, -2)),
             ],
           ),
           child: Row(
@@ -454,8 +323,6 @@ class _TransaksiPageState extends State<TransaksiPage> {
       ),
     );
   }
-
-  // --- HELPER WIDGETS ---
 
   Widget _buildFilterChip(String label) {
     bool isSelected = _filterAktif == label;
@@ -487,19 +354,9 @@ class _TransaksiPageState extends State<TransaksiPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          judul,
-          style: const TextStyle(fontSize: 10, color: Color(0xFF64748B)),
-        ),
+        Text(judul, style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
         const SizedBox(height: 4),
-        Text(
-          nominal,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.bold,
-            color: warnaNominal,
-          ),
-        ),
+        Text(nominal, style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: warnaNominal)),
       ],
     );
   }
@@ -524,10 +381,7 @@ class _TransaksiPageState extends State<TransaksiPage> {
         children: [
           Container(
             padding: const EdgeInsets.all(12),
-            decoration: const BoxDecoration(
-              color: Color(0xFFEFF6FF),
-              shape: BoxShape.circle,
-            ),
+            decoration: const BoxDecoration(color: Color(0xFFEFF6FF), shape: BoxShape.circle),
             child: Icon(icon, color: const Color(0xFF3B82F6), size: 20),
           ),
           const SizedBox(width: 16),
@@ -536,44 +390,23 @@ class _TransaksiPageState extends State<TransaksiPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF1D3557),
-                  ),
+                  title, 
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1D3557)),
                   overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 6),
                 Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFDBEAFE),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        kategori,
-                        style: const TextStyle(
-                          fontSize: 9,
-                          color: Color(0xFF1E3A8A),
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(color: const Color(0xFFDBEAFE), borderRadius: BorderRadius.circular(6)),
+                      child: Text(kategori, style: const TextStyle(fontSize: 9, color: Color(0xFF1E3A8A), fontWeight: FontWeight.bold)),
                     ),
                     const SizedBox(width: 8),
-                    // Dibungkus Expanded agar aman dari RenderFlex overflow
                     Expanded(
                       child: Text(
-                        waktuBayar,
-                        style: const TextStyle(
-                          fontSize: 10,
-                          color: Color(0xFF94A3B8),
-                        ),
+                        waktuBayar, 
+                        style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8)),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -588,9 +421,7 @@ class _TransaksiPageState extends State<TransaksiPage> {
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.bold,
-              color: isPemasukan
-                  ? const Color(0xFF3B82F6)
-                  : const Color(0xFF1D3557),
+              color: isPemasukan ? const Color(0xFF3B82F6) : const Color(0xFF1D3557),
             ),
           ),
         ],
@@ -605,22 +436,14 @@ class _TransaksiPageState extends State<TransaksiPage> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            icon,
-            color: isSelected
-                ? const Color(0xFF2C4A6F)
-                : const Color(0xFF94A3B8),
-            size: 24,
-          ),
+          Icon(icon, color: isSelected ? const Color(0xFF2C4A6F) : const Color(0xFF94A3B8), size: 24),
           const SizedBox(height: 4),
           Text(
             label,
             style: TextStyle(
               fontSize: 12,
               fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-              color: isSelected
-                  ? const Color(0xFF2C4A6F)
-                  : const Color(0xFF94A3B8),
+              color: isSelected ? const Color(0xFF2C4A6F) : const Color(0xFF94A3B8),
             ),
           ),
         ],
