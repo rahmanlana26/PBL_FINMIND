@@ -189,7 +189,7 @@ class _TambahPemasukanPageState extends State<TambahPemasukanPage> {
                         const Text('Rp ', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF3B82F6))),
                         Expanded(
                           child: TextField(
-                            controller: _nominalController, // Terhubung ke controller
+                            controller: _nominalController,
                             keyboardType: TextInputType.number,
                             style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: Color(0xFF1D3557)),
                             decoration: const InputDecoration(
@@ -285,7 +285,7 @@ class _TambahPemasukanPageState extends State<TambahPemasukanPage> {
               ),
               const SizedBox(height: 24),
 
-              // Detail Transaksi (Disamakan dengan halaman Pengeluaran)
+              // Detail Transaksi (Tanpa Rekening / E-Wallet)
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
@@ -298,7 +298,6 @@ class _TambahPemasukanPageState extends State<TambahPemasukanPage> {
                   children: [
                     const Text('Tanggal Penerimaan', style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
                     const SizedBox(height: 8),
-                    // Tanggal Terhubung dengan Kalender
                     GestureDetector(
                       onTap: () => _pilihTanggal(context),
                       child: Container(
@@ -316,26 +315,6 @@ class _TambahPemasukanPageState extends State<TambahPemasukanPage> {
                             const Icon(Icons.keyboard_arrow_down, color: Color(0xFF64748B)),
                           ],
                         ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    const Text('Masuk ke Rekening / E-Wallet', style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
-                    const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
-                      ),
-                      child: Row(
-                        children: const [
-                          Icon(Icons.account_balance, color: Color(0xFF64748B), size: 18),
-                          SizedBox(width: 12),
-                          Expanded(child: Text('Bank Mandiri • 4209', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1D3557)))),
-                          Icon(Icons.unfold_more, color: Color(0xFF64748B)),
-                        ],
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -418,7 +397,6 @@ class _TambahPemasukanPageState extends State<TambahPemasukanPage> {
     );
   }
 
-  // Fungsi builder tombol ditambahkan parameter nilai
   Widget _buildNominalCepat(String text, int amount) {
     return GestureDetector(
       onTap: () => _tambahNominal(amount),
