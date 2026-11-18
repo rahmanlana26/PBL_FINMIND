@@ -14,7 +14,7 @@ class _TambahPengeluaranPageState extends State<TambahPengeluaranPage> {
   DateTime _tanggalTerpilih = DateTime.now();
   final TextEditingController _nominalController = TextEditingController();
 
-  // Aman dari bug copy-paste (tanpa kurung sudut)
+  // Daftar Kategori Pengeluaran
   final _daftarKategori = [
     {'icon': Icons.restaurant, 'title': 'Makanan &\nMinum'},
     {'icon': Icons.directions_bike, 'title': 'Transportasi'},
@@ -444,7 +444,7 @@ class _TambahPengeluaranPageState extends State<TambahPengeluaranPage> {
               ),
               const SizedBox(height: 24),
 
-              // Input Detail Transaksi
+              // Input Detail Transaksi (Tanpa Sumber Dana)
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
@@ -497,45 +497,6 @@ class _TambahPengeluaranPageState extends State<TambahPengeluaranPage> {
                             ),
                           ],
                         ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    const Text(
-                      'Sumber Dana',
-                      style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
-                    ),
-                    const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
-                      ),
-                      child: Row(
-                        children: const [
-                          Icon(
-                            Icons.account_balance,
-                            color: Color(0xFF64748B),
-                            size: 18,
-                          ),
-                          SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              'E-Wallet (OVO / ShopeePay)',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF1D3557),
-                              ),
-                            ),
-                          ),
-                          Icon(Icons.unfold_more, color: Color(0xFF64748B)),
-                        ],
                       ),
                     ),
                     const SizedBox(height: 16),
