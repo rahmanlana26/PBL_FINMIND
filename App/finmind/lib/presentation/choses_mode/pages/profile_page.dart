@@ -5,6 +5,7 @@ import 'dart:ui';
 import 'dashboard_page.dart';
 import 'transaksi_page.dart';
 import 'login_page.dart';
+import 'anggaran_page.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -29,8 +30,9 @@ class _ProfilePageState extends State<ProfilePage> {
         MaterialPageRoute(builder: (context) => const TransaksiPage()),
       );
     } else if (index == 2) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Halaman Anggaran (Segera Hadir)')),
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const AnggaranPage()),
       );
     } else if (index == 3) {
       ScaffoldMessenger.of(context).showSnackBar(
