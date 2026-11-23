@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'dashboard_page.dart';
 import 'transaksi_page.dart';
 import 'profile_page.dart';
+import 'rekomendasi_keuangan_page.dart';
 
 class AnggaranPage extends StatefulWidget {
   const AnggaranPage({super.key});
@@ -90,8 +91,9 @@ class _AnggaranPageState extends State<AnggaranPage> {
     } else if (index == 2) {
       // Halaman ini
     } else if (index == 3) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Halaman Wawasan (Segera Hadir)')),
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const RekomendasiKeuanganPage()),
       );
     }
   }
@@ -851,9 +853,10 @@ class _AnggaranPageState extends State<AnggaranPage> {
                     ),
                   ),
                   onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Rekomendasi alokasi anggaran disesuaikan otomatis dengan K-Means!'),
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const RekomendasiKeuanganPage(),
                       ),
                     );
                   },
