@@ -4,6 +4,7 @@ import 'tambah_pemasukan_page.dart';
 import 'tambah_pengeluaran_page.dart';
 import 'transaksi_page.dart';
 import 'profile_page.dart'; 
+import 'anggaran_page.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -22,7 +23,10 @@ class _DashboardPageState extends State<DashboardPage> {
         MaterialPageRoute(builder: (context) => const TransaksiPage()),
       );
     } else if (index == 2) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Halaman Anggaran (Segera Hadir)')));
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const AnggaranPage()),
+      );
     } else if (index == 3) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Halaman Wawasan (Segera Hadir)')));
     }

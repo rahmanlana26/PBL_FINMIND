@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:ui';
 import 'dashboard_page.dart'; 
 import 'profile_page.dart'; // Import halaman profil
+import 'anggaran_page.dart';
 
 class TransaksiPage extends StatefulWidget {
   const TransaksiPage({super.key});
@@ -72,7 +73,10 @@ class _TransaksiPageState extends State<TransaksiPage> {
         MaterialPageRoute(builder: (context) => const DashboardPage()),
       );
     } else if (index == 2) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Halaman Anggaran (Segera Hadir)')));
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const AnggaranPage()),
+      );
     } else if (index == 3) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Halaman Wawasan (Segera Hadir)')));
     }
