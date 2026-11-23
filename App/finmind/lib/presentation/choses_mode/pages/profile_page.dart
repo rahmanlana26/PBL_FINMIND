@@ -6,6 +6,7 @@ import 'dashboard_page.dart';
 import 'transaksi_page.dart';
 import 'login_page.dart';
 import 'anggaran_page.dart';
+import 'rekomendasi_keuangan_page.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -35,8 +36,9 @@ class _ProfilePageState extends State<ProfilePage> {
         MaterialPageRoute(builder: (context) => const AnggaranPage()),
       );
     } else if (index == 3) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Halaman Wawasan (Segera Hadir)')),
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const RekomendasiKeuanganPage()),
       );
     }
   }
