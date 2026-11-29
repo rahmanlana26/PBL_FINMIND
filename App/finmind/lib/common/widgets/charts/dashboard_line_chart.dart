@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:finmind/core/configs/theme/app_colors.dart';
+import 'package:finmind/core/utils/formatters.dart';
 
 /// Grafik garis arus kas responsif yang membandingkan seri Pemasukan dan Pengeluaran.
 class DashboardLineChart extends StatefulWidget {
@@ -178,7 +179,7 @@ class _DashboardLineChartState extends State<DashboardLineChart> {
                 ),
               ),
               Text(
-                'Masuk: ${_formatFullRupiah(activeIncome)}',
+                'Masuk: ${formatRupiah(activeIncome)}',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
@@ -186,7 +187,7 @@ class _DashboardLineChartState extends State<DashboardLineChart> {
                 ),
               ),
               Text(
-                'Keluar: ${_formatFullRupiah(activeExpense)}',
+                'Keluar: ${formatRupiah(activeExpense)}',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
@@ -610,20 +611,4 @@ String _formatCompactRupiah(double value) {
     return 'Rp ${(value / 1000).round()}rb';
   }
   return 'Rp ${value.round()}';
-}
-
-String _formatFullRupiah(double value) {
-  final intVal = value.round().abs();
-  final digits = intVal.toString();
-  final buffer = StringBuffer();
-  int count = 0;
-  for (int i = digits.length - 1; i >= 0; i--) {
-    count++;
-    buffer.write(digits[i]);
-    if (count % 3 == 0 && i != 0) {
-      buffer.write('.');
-    }
-  }
-  final formatted = buffer.toString().split('').reversed.join();
-  return 'Rp $formatted';
 }
