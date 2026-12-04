@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:finmind/common/widgets/button/basic_app_button.dart';
+import 'package:finmind/core/configs/assets/app_images.dart';
+import 'package:finmind/core/configs/theme/app_colors.dart';
 import 'login_page.dart';
 
 class SplashPage extends StatelessWidget {
@@ -7,7 +10,7 @@ class SplashPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC), 
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 24.0),
@@ -16,7 +19,7 @@ class SplashPage extends StatelessWidget {
               const Spacer(flex: 4), 
               // Logo FinMind
               Image.asset(
-                'assets/images/logo.png',
+                AppImages.logo,
                 width: 135,
                 height: 135,
               ),
@@ -27,7 +30,7 @@ class SplashPage extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 25,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF1D3557), 
+                  color: AppColors.primaryDark,
                 ),
               ),
               const SizedBox(height: 10),
@@ -39,7 +42,7 @@ class SplashPage extends StatelessWidget {
                     width: 8,
                     height: 8,
                     decoration: const BoxDecoration(
-                      color: Color(0xFF3B82F6),
+                      color: AppColors.accentBlue,
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -48,7 +51,7 @@ class SplashPage extends StatelessWidget {
                     width: 8,
                     height: 8,
                     decoration: BoxDecoration(
-                      color: Color(0xFF3B82F6).withOpacity(0.3),
+                      color: AppColors.accentBlue.withValues(alpha: 0.3),
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -57,7 +60,7 @@ class SplashPage extends StatelessWidget {
                     width: 8,
                     height: 8,
                     decoration: BoxDecoration(
-                      color: Color(0xFF3B82F6).withOpacity(0.3),
+                      color: AppColors.accentBlue.withValues(alpha: 0.3),
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -65,32 +68,17 @@ class SplashPage extends StatelessWidget {
               ),
               const Spacer(flex: 4), 
               // Tombol "Mulai"
-              SizedBox(
-                width: double.infinity,
+              BasicAppButton(
+                title: 'Mulai Sekarang',
                 height: 50,
-                child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.push(
+                isPill: true,
+                backgroundColor: AppColors.primaryNavy,
+                onPressed: () {
+                  Navigator.push(
                     context,
-                      MaterialPageRoute(builder: (context) => const LoginPage()),
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2C4A6F),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(30),
-                    ),
-                    elevation: 0,
-                  ),
-                  child: const Text(
-                    'Mulai Sekarang',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
+                    MaterialPageRoute(builder: (context) => const LoginPage()),
+                  );
+                },
               ),
               const SizedBox(height: 60), 
             ],

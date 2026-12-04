@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:finmind/common/widgets/button/basic_app_button.dart';
+import 'package:finmind/common/widgets/finmind_app_bar.dart';
+import 'package:finmind/core/configs/app_constants.dart';
+import 'package:finmind/core/configs/theme/app_colors.dart';
 import 'login_page.dart';
 
 class ResetPasswordPage extends StatelessWidget {
@@ -6,75 +10,28 @@ class ResetPasswordPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final horizontalPad = AppConstants.responsiveHorizontalPadding(
+      MediaQuery.sizeOf(context).width,
+    );
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.background,
+      appBar: const FinMindAppBar.subPage(
+        title: 'Reset Password',
+        showLogo: true,
+        showProfileButton: false,
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
+          padding: EdgeInsets.fromLTRB(
+            horizontalPad,
+            24.0,
+            horizontalPad,
+            AppConstants.bottomScrollPadding,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // Top Bar
-              Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.arrow_back, color: Color(0xFF1D3557)),
-                    onPressed: () => Navigator.pop(context),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                  ),
-                  const SizedBox(width: 16),
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(10),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.08),
-                          blurRadius: 4,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: Image.asset(
-                        'assets/images/logo.png',
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  const Text(
-                    'Reset Password',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF1D3557),
-                    ),
-                  ),
-                  const Spacer(),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF1D3557),
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.1),
-                          blurRadius: 4,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: IconButton(
-                      icon: const Icon(Icons.person, color: Colors.white, size: 20),
-                      onPressed: () {},
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 36),
 
               // Ilustrasi Icon Amplop / Reset
               Stack(
@@ -145,7 +102,7 @@ class ResetPasswordPage extends StatelessWidget {
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
+                      color: Colors.black.withValues(alpha: 0.05),
                       blurRadius: 8,
                       offset: const Offset(0, 3),
                     ),
@@ -186,43 +143,27 @@ class ResetPasswordPage extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 24),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 52,
-                      child: ElevatedButton(
-                        onPressed: () {
-                          // Aksi Kirim Instruksi lalu kembali ke login
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Instruksi pemulihan telah dikirim ke email Anda.')),
-                          );
-                          Navigator.pushReplacement(
-                            context,
-                            MaterialPageRoute(builder: (context) => const LoginPage()),
-                          );
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF2C4A6F),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          elevation: 0,
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: const [
-                            Text(
-                              'Kirim Instruksi',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
+                    BasicAppButton(
+                      title: 'Kirim Instruksi',
+                      icon: Icons.send_outlined,
+                      iconAfterText: true,
+                      iconSize: 18,
+                      backgroundColor: AppColors.primaryNavy,
+                      onPressed: () {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Instruksi pemulihan telah dikirim ke email Anda.',
                             ),
-                            SizedBox(width: 8),
-                            Icon(Icons.send_outlined, color: Colors.white, size: 18),
-                          ],
-                        ),
-                      ),
+                          ),
+                        );
+                        Navigator.pushReplacement(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const LoginPage(),
+                          ),
+                        );
+                      },
                     ),
                   ],
                 ),

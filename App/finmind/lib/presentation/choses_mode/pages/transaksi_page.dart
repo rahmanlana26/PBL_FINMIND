@@ -1,9 +1,28 @@
-import 'package:flutter/material.dart';
 import 'dart:ui';
-import 'dashboard_page.dart'; 
-import 'profile_page.dart'; // Import halaman profil
-import 'anggaran_page.dart';
-import 'rekomendasi_keuangan_page.dart';
+import 'package:flutter/material.dart';
+import 'package:finmind/common/widgets/finmind_app_bar.dart';
+import 'package:finmind/common/widgets/pill_tag.dart';
+import 'package:finmind/common/widgets/scaffold_with_navbar.dart';
+import 'package:finmind/common/widgets/state_view.dart';
+import 'package:finmind/core/configs/app_constants.dart';
+import 'package:finmind/core/configs/theme/app_colors.dart';
+import 'package:finmind/core/utils/formatters.dart';
+
+class _TransaksiDummyItem {
+  const _TransaksiDummyItem({
+    required this.title,
+    required this.category,
+    required this.waktu,
+    required this.nominal,
+  });
+
+  final String title;
+  final CategoryItem category;
+  final String waktu;
+  final double nominal;
+
+  bool get isIncome => category.type == TransactionType.income;
+}
 
 class TransaksiPage extends StatefulWidget {
   const TransaksiPage({super.key});
@@ -13,345 +32,407 @@ class TransaksiPage extends StatefulWidget {
 }
 
 class _TransaksiPageState extends State<TransaksiPage> {
-  int _currentIndex = 1; 
-  String _filterAktif = 'Semua';
+  static const int _currentIndex = 1;
+  static const String _filterAll = 'Semua';
+  static const String _filterExpense = 'Pengeluaran';
+  static const String _filterIncome = 'Pemasukan';
 
-  final List _semuaTransaksi = [
-    {
-      'icon': Icons.fastfood_outlined,
-      'title': 'Kantin Fakultas Teknik',
-      'kategori': 'Makan',
-      'waktu': 'Hari Ini, 12:35 • QRIS GoPay',
-      'jumlah': '-Rp 18.000',
-      'tipe': 'Pengeluaran',
-    },
-    {
-      'icon': Icons.directions_bus_outlined,
-      'title': 'Top Up Saldo Flazz',
-      'kategori': 'Transportasi',
-      'waktu': 'Hari Ini, 07:15 • Flazz Mandiri',
-      'jumlah': '-Rp 25.000',
-      'tipe': 'Pengeluaran',
-    },
-    {
-      'icon': Icons.payments_outlined,
-      'title': 'Transfer Honor Magang',
-      'kategori': 'Uang Saku',
-      'waktu': 'Kemarin, 16:40 • Bank BNI',
-      'jumlah': '+Rp 800.000',
-      'tipe': 'Pemasukan',
-    },
-    {
-      'icon': Icons.school_outlined,
-      'title': 'Fotokopi Diktat Kalkulus',
-      'kategori': 'Kategori Lain',
-      'waktu': 'Kemarin, 13:10 • Tunai',
-      'jumlah': '-Rp 15.000',
-      'tipe': 'Pengeluaran',
-    },
-    {
-      'icon': Icons.local_cafe_outlined,
-      'title': 'Kopi Susu Belajar Bersama',
-      'kategori': 'Makan',
-      'waktu': 'Kemarin, 10:05 • QRIS Dana',
-      'jumlah': '-Rp 22.000',
-      'tipe': 'Pengeluaran',
-    },
-    {
-      'icon': Icons.wifi,
-      'title': 'Paket Data Internet Edukasi',
-      'kategori': 'Kategori Lain',
-      'waktu': '20 Okt, 18:22 • ShopeePay',
-      'jumlah': '-Rp 75.000',
-      'tipe': 'Pengeluaran',
-    },
+  final TextEditingController _searchController = TextEditingController();
+  String _filterAktif = _filterAll;
+  String _searchQuery = '';
+
+  late final List<_TransaksiDummyItem> _semuaTransaksi = [
+    const _TransaksiDummyItem(
+      title: 'Kantin Fakultas Teknik',
+      category: AppConstants.catMakanan,
+      waktu: 'Hari Ini, 12:35 • QRIS GoPay',
+      nominal: 18000,
+    ),
+    const _TransaksiDummyItem(
+      title: 'Top Up Saldo Flazz',
+      category: AppConstants.catTransportasi,
+      waktu: 'Hari Ini, 07:15 • Flazz Mandiri',
+      nominal: 25000,
+    ),
+    const _TransaksiDummyItem(
+      title: 'Transfer Honor Magang',
+      category: AppConstants.catGajiMagang,
+      waktu: 'Kemarin, 16:40 • Bank BNI',
+      nominal: 800000,
+    ),
+    _TransaksiDummyItem(
+      title: 'Kiriman Uang Saku Ortu',
+      category: AppConstants.catUangSaku,
+      waktu: '${formatTanggal(DateTime(2024, 10, 26))} • Bank BRI',
+      nominal: 1500000,
+    ),
+    const _TransaksiDummyItem(
+      title: 'Fotokopi Diktat Kalkulus',
+      category: AppConstants.catKuliah,
+      waktu: 'Kemarin, 13:10 • Tunai',
+      nominal: 15000,
+    ),
+    const _TransaksiDummyItem(
+      title: 'Kopi Susu Belajar Bersama',
+      category: AppConstants.catHiburan,
+      waktu: 'Kemarin, 10:05 • QRIS Dana',
+      nominal: 22000,
+    ),
+    _TransaksiDummyItem(
+      title: 'Paket Data Internet Edukasi',
+      category: AppConstants.catKosTagihan,
+      waktu: '${formatTanggal(DateTime(2024, 10, 20))} • ShopeePay',
+      nominal: 75000,
+    ),
   ];
 
-  void _onItemTapped(int index) {
-    if (index == 0) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const DashboardPage()),
-      );
-    } else if (index == 2) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const AnggaranPage()),
-      );
-    } else if (index == 3) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const RekomendasiKeuanganPage()),
-      );
-    }
+  late final List<String> _filterOptions = [
+    _filterAll,
+    _filterExpense,
+    _filterIncome,
+    AppConstants.catUangSaku.name,
+    AppConstants.catGajiMagang.name,
+    ...AppConstants.expenseCategories.take(6).map((cat) => cat.name),
+  ];
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _resetFilters() {
+    _searchController.clear();
+    setState(() {
+      _filterAktif = _filterAll;
+      _searchQuery = '';
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    final horizontalPad = AppConstants.responsiveHorizontalPadding(
+      MediaQuery.sizeOf(context).width,
+    );
+    final query = _searchQuery.trim().toLowerCase();
+
     final transaksiTampil = _semuaTransaksi.where((item) {
-      if (_filterAktif == 'Semua') return true;
-      if (_filterAktif == 'Pengeluaran') return item['tipe'] == 'Pengeluaran';
-      if (_filterAktif == 'Pemasukan') return item['tipe'] == 'Pemasukan';
-      return item['kategori'] == _filterAktif;
+      final matchesFilter = switch (_filterAktif) {
+        _filterAll => true,
+        _filterExpense => !item.isIncome,
+        _filterIncome => item.isIncome,
+        _ => item.category.name == _filterAktif,
+      };
+      if (!matchesFilter) return false;
+      if (query.isEmpty) return true;
+      return item.title.toLowerCase().contains(query) ||
+          item.category.name.toLowerCase().contains(query) ||
+          item.waktu.toLowerCase().contains(query);
     }).toList();
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFFF8FAFC),
-        elevation: 0,
-        automaticallyImplyLeading: false, 
-        title: const Text(
-          'FinMind',
-          style: TextStyle(color: Color(0xFF1D3557), fontSize: 22, fontWeight: FontWeight.bold),
+    return ScaffoldWithNavBar(
+      currentIndex: _currentIndex,
+      backgroundColor: AppColors.background,
+      appBar: const FinMindAppBar(
+        badgeText: AppConstants.defaultSemesterBadge,
+        hasUnreadNotification: true,
+      ),
+      body: ScrollConfiguration(
+        behavior: ScrollConfiguration.of(context).copyWith(
+          scrollbars: false,
+          dragDevices: {PointerDeviceKind.touch, PointerDeviceKind.mouse},
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.notifications_outlined, color: Color(0xFF1D3557)),
-            onPressed: () {},
+        child: ListView(
+          physics: const ClampingScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(
+            horizontalPad,
+            10.0,
+            horizontalPad,
+            AppConstants.bottomScrollPadding,
           ),
-          // Ikon Profil sekarang mengarah ke ProfilePage
-          Padding(
-            padding: const EdgeInsets.only(right: 16.0),
-            child: Container(
-              decoration: const BoxDecoration(color: Color(0xFF1D3557), shape: BoxShape.circle),
-              child: IconButton(
-                icon: const Icon(Icons.person, color: Colors.white, size: 18),
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (context) => const ProfilePage()),
-                  );
+          children: [
+            // Kolom Pencarian + Tombol Reset/Filter
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _searchController,
+                    onChanged: (value) => setState(() => _searchQuery = value),
+                    decoration: InputDecoration(
+                      prefixIcon: const Icon(
+                        Icons.search_rounded,
+                        color: AppColors.textSecondary,
+                        size: 20,
+                      ),
+                      suffixIcon: _searchQuery.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(
+                                Icons.close_rounded,
+                                size: 18,
+                                color: AppColors.textMuted,
+                              ),
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => _searchQuery = '');
+                              },
+                            )
+                          : null,
+                      hintText: 'Cari transaksi atau catatan..',
+                      hintStyle: const TextStyle(
+                        fontSize: 13,
+                        color: AppColors.textMuted,
+                      ),
+                      filled: true,
+                      fillColor: AppColors.surfaceSecondary,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide.none,
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide.none,
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: const BorderSide(
+                          color: AppColors.primary,
+                          width: 1.2,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Material(
+                  color: AppColors.lightBlueBackground,
+                  borderRadius: BorderRadius.circular(14),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: _resetFilters,
+                    child: const Tooltip(
+                      message: 'Reset Filter',
+                      child: SizedBox(
+                        width: 46,
+                        height: 46,
+                        child: Icon(
+                          Icons.tune_rounded,
+                          color: AppColors.primaryLight,
+                          size: 20,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+
+            // Filter Kategori dari AppConstants
+            SizedBox(
+              height: 38,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.only(right: 8),
+                physics: const BouncingScrollPhysics(),
+                itemCount: _filterOptions.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                itemBuilder: (context, index) {
+                  return _buildFilterChip(_filterOptions[index]);
                 },
               ),
             ),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: ScrollConfiguration(
-          behavior: ScrollConfiguration.of(context).copyWith(
-            scrollbars: false,
-            dragDevices: {PointerDeviceKind.touch, PointerDeviceKind.mouse},
-          ),
-          child: ListView(
-            physics: const ClampingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 12.0),
-            children: [
-              // Kolom Pencarian
-              Row(
-                children: [
-                  Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: const TextField(
-                        decoration: InputDecoration(
-                          icon: Icon(Icons.search, color: Color(0xFF64748B), size: 20),
-                          hintText: 'Cari transaksi, toko, atau catatan..',
-                          hintStyle: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
-                          border: InputBorder.none,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: const Icon(Icons.tune, color: Color(0xFF3B82F6), size: 20),
+            const SizedBox(height: 18),
+
+            // Card Arus Kas
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: AppColors.cardBorder),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.03),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
-
-              // Filter Kategori
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                physics: const BouncingScrollPhysics(), 
-                child: Row(
-                  children: [
-                    _buildFilterChip('Semua'),
-                    const SizedBox(width: 8),
-                    _buildFilterChip('Pengeluaran'),
-                    const SizedBox(width: 8),
-                    _buildFilterChip('Pemasukan'),
-                    const SizedBox(width: 8),
-                    _buildFilterChip('Uang Saku'),
-                    const SizedBox(width: 8),
-                    _buildFilterChip('Makan'),
-                    const SizedBox(width: 8),
-                    _buildFilterChip('Transportasi'),
-                    const SizedBox(width: 8),
-                    _buildFilterChip('Kategori Lain'),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-
-              // Card Arus Kas
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: const [
-                            Icon(Icons.circle, size: 8, color: Color(0xFF1D3557)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.circle,
+                              size: 8,
+                              color: AppColors.primaryDark,
+                            ),
                             SizedBox(width: 8),
-                            Text('Arus Kas • Oktober 2024', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF1D3557))),
-                          ],
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(12)),
-                          child: const Text('Bulan Berjalan', style: TextStyle(fontSize: 10, color: Color(0xFF64748B), fontWeight: FontWeight.w600)),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        _buildKolomArusKas('Pemasukan', 'Rp 3.800.000', const Color(0xFF1D3557)),
-                        _buildKolomArusKas('Pengeluaran', 'Rp 1.350.000', const Color(0xFF1D3557)),
-                        _buildKolomArusKas('Sisa Saldo', 'Rp 2.450.000', const Color(0xFF3B82F6)),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    Container(
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFBFDBFE), 
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            flex: 35, 
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF2C4A6F), 
-                                borderRadius: BorderRadius.circular(10),
+                            Expanded(
+                              child: Text(
+                                'Arus Kas • Oktober 2024',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.primaryDark,
+                                ),
                               ),
                             ),
-                          ),
-                          const Expanded(flex: 65, child: SizedBox()),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              // Daftar Transaksi Dinamis
-              transaksiTampil.isEmpty
-                  ? const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 40.0),
-                      child: Center(
-                        child: Text(
-                          'Tidak ada transaksi untuk kategori ini.',
-                          style: TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
+                          ],
                         ),
                       ),
-                    )
-                  : ListView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: transaksiTampil.length,
-                      itemBuilder: (context, index) {
-                        final tx = transaksiTampil[index];
-                        final bool isPemasukan = tx['tipe'] == 'Pemasukan';
-
-                        return _buildTransactionItem(
-                          icon: tx['icon'],
-                          title: tx['title'],
-                          kategori: tx['kategori'],
-                          waktuBayar: tx['waktu'],
-                          jumlah: tx['jumlah'],
-                          isPemasukan: isPemasukan,
-                        );
-                      },
-                    ),
-
-              const SizedBox(height: 20),
-              Column(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: const BoxDecoration(color: Color(0xFFEFF6FF), shape: BoxShape.circle),
-                    child: const Icon(Icons.cloud_done_outlined, color: Color(0xFF3B82F6), size: 16),
+                      const SizedBox(width: 8),
+                      const PillTag(
+                        label: 'Bulan Berjalan',
+                        variant: PillTagVariant.neutral,
+                        fontSize: 10,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 4,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 8),
-                  const Text('Semua catatan transaksi sinkron & aman', style: TextStyle(fontSize: 10, color: Color(0xFF94A3B8))),
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildKolomArusKas(
+                          'Pemasukan',
+                          formatRupiah(3800000),
+                          AppColors.primaryDark,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _buildKolomArusKas(
+                          'Pengeluaran',
+                          formatRupiah(1350000),
+                          AppColors.primaryDark,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _buildKolomArusKas(
+                          'Sisa Saldo',
+                          formatRupiah(2450000),
+                          AppColors.accentBlue,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  Container(
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: AppColors.blueBorder,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          flex: 35,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: AppColors.primaryNavy,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                        ),
+                        const Expanded(flex: 65, child: SizedBox()),
+                      ],
+                    ),
+                  ),
                 ],
               ),
-              const SizedBox(height: 40),
-            ],
-          ),
-        ),
-      ),
-      bottomNavigationBar: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        color: const Color(0xFFF8FAFC),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(30),
-            boxShadow: [
-              BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 10, offset: const Offset(0, -2)),
-            ],
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _buildNavItem(Icons.home_outlined, 'Beranda', 0),
-              _buildNavItem(Icons.receipt_long_outlined, 'Transaksi', 1),
-              _buildNavItem(Icons.pie_chart_outline, 'Anggaran', 2),
-              _buildNavItem(Icons.insights_outlined, 'Wawasan', 3),
-            ],
-          ),
+            ),
+            const SizedBox(height: 20),
+
+            // Daftar Transaksi Dinamis
+            if (transaksiTampil.isEmpty)
+              StateView.empty(
+                compact: true,
+                title: 'Tidak Ada Transaksi',
+                message:
+                    'Tidak ditemukan transaksi untuk filter "$_filterAktif".',
+                actionLabel: 'Reset Filter',
+                onAction: _resetFilters,
+              )
+            else
+              ListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: transaksiTampil.length,
+                itemBuilder: (context, index) {
+                  return _buildTransactionItem(transaksiTampil[index]);
+                },
+              ),
+
+            const SizedBox(height: 16),
+            Column(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: const BoxDecoration(
+                    color: AppColors.lightBlueBackground,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.cloud_done_outlined,
+                    color: AppColors.accentBlue,
+                    size: 16,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Semua catatan transaksi sinkron & aman',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 10.5, color: AppColors.textMuted),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
   }
 
   Widget _buildFilterChip(String label) {
-    bool isSelected = _filterAktif == label;
+    final isSelected = _filterAktif == label;
     return GestureDetector(
-      onTap: () {
-        setState(() {
-          _filterAktif = label;
-        });
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      onTap: () => setState(() => _filterAktif = label),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF2C4A6F) : const Color(0xFFEFF6FF),
+          color: isSelected
+              ? AppColors.primaryNavy
+              : AppColors.lightBlueBackground,
           borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isSelected ? AppColors.primaryNavy : AppColors.primarySoft,
+          ),
         ),
         child: Text(
           label,
+          maxLines: 1,
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.bold,
-            color: isSelected ? Colors.white : const Color(0xFF64748B),
+            color: isSelected
+                ? AppColors.textOnPrimary
+                : AppColors.textSecondary,
           ),
         ),
       ),
@@ -362,60 +443,87 @@ class _TransaksiPageState extends State<TransaksiPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(judul, style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
+        Text(
+          judul,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 10.5, color: AppColors.textSecondary),
+        ),
         const SizedBox(height: 4),
-        Text(nominal, style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: warnaNominal)),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            nominal,
+            style: TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.bold,
+              color: warnaNominal,
+            ),
+          ),
+        ),
       ],
     );
   }
 
-  Widget _buildTransactionItem({
-    required IconData icon,
-    required String title,
-    required String kategori,
-    required String waktuBayar,
-    required String jumlah,
-    required bool isPemasukan,
-  }) {
+  Widget _buildTransactionItem(_TransaksiDummyItem item) {
+    final amountText = formatRupiah(
+      item.isIncome ? item.nominal : -item.nominal,
+      showPlusSign: item.isIncome,
+    );
+
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.cardBorder),
       ),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(12),
-            decoration: const BoxDecoration(color: Color(0xFFEFF6FF), shape: BoxShape.circle),
-            child: Icon(icon, color: const Color(0xFF3B82F6), size: 20),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: item.category.backgroundColor,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              item.category.icon,
+              color: item.category.color,
+              size: 20,
+            ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  title, 
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1D3557)),
+                  item.title,
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.primaryDark,
+                  ),
                 ),
-                const SizedBox(height: 6),
-                Row(
+                const SizedBox(height: 5),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(color: const Color(0xFFDBEAFE), borderRadius: BorderRadius.circular(6)),
-                      child: Text(kategori, style: const TextStyle(fontSize: 9, color: Color(0xFF1E3A8A), fontWeight: FontWeight.bold)),
+                    PillTag.fromCategory(
+                      item.category,
+                      fontSize: 9.5,
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        waktuBayar, 
-                        style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8)),
-                        overflow: TextOverflow.ellipsis,
+                    Text(
+                      item.waktu,
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        color: AppColors.textMuted,
                       ),
                     ),
                   ],
@@ -425,33 +533,13 @@ class _TransaksiPageState extends State<TransaksiPage> {
           ),
           const SizedBox(width: 8),
           Text(
-            jumlah,
+            amountText,
             style: TextStyle(
-              fontSize: 14,
+              fontSize: 13.5,
               fontWeight: FontWeight.bold,
-              color: isPemasukan ? const Color(0xFF3B82F6) : const Color(0xFF1D3557),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildNavItem(IconData icon, String label, int index) {
-    bool isSelected = _currentIndex == index;
-    return GestureDetector(
-      onTap: () => _onItemTapped(index),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: isSelected ? const Color(0xFF2C4A6F) : const Color(0xFF94A3B8), size: 24),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-              color: isSelected ? const Color(0xFF2C4A6F) : const Color(0xFF94A3B8),
+              color: item.isIncome
+                  ? AppColors.stepIndicator
+                  : AppColors.primaryDark,
             ),
           ),
         ],

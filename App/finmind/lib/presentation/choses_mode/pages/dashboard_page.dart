@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:finmind/common/widgets/button/basic_app_button.dart';
+import 'package:finmind/common/widgets/cards/insight_card.dart';
 import 'package:finmind/common/widgets/charts/dashboard_line_chart.dart';
+import 'package:finmind/common/widgets/finmind_app_bar.dart';
+import 'package:finmind/common/widgets/pill_tag.dart';
+import 'package:finmind/common/widgets/scaffold_with_navbar.dart';
+import 'package:finmind/core/configs/app_constants.dart';
 import 'package:finmind/core/configs/theme/app_colors.dart';
-import 'anggaran_page.dart';
-import 'profile_page.dart';
+import 'package:finmind/core/utils/formatters.dart';
 import 'rekomendasi_keuangan_page.dart';
 import 'tambah_pemasukan_page.dart';
 import 'tambah_pengeluaran_page.dart';
@@ -110,21 +115,22 @@ class DashboardInsightItem {
 class DashboardTransactionItem {
   const DashboardTransactionItem({
     required this.title,
-    required this.category,
+    required this.categoryItem,
     required this.dateLabel,
     required this.amount,
     required this.isIncome,
     required this.paymentMethod,
-    required this.icon,
   });
 
   final String title;
-  final String category;
+  final CategoryItem categoryItem;
   final String dateLabel;
   final double amount;
   final bool isIncome;
   final String paymentMethod;
-  final IconData icon;
+
+  String get category => categoryItem.name;
+  IconData get icon => categoryItem.icon;
 }
 
 /// Model notifikasi ringkas pada popup lonceng Dashboard.
@@ -147,7 +153,7 @@ abstract final class DashboardDummyData {
   static const DashboardProfileSummary profile = DashboardProfileSummary(
     userName: 'Meita',
     userRole: 'Mahasiswa Aktif',
-    semesterShortBadge: 'Smtr Genap',
+    semesterShortBadge: AppConstants.defaultSemesterBadge,
     semesterLabel: 'Semester 4',
     greetingSubtitle: 'Pantau arus kas kuliahmu hari ini.',
   );
@@ -157,7 +163,7 @@ abstract final class DashboardDummyData {
     availableBalance: 2450000,
     totalIncome: 3800000,
     totalExpense: 1350000,
-    periodLabel: 'Periode 1–31 Okt 2024 • Smtr Genap',
+    periodLabel: 'Periode 1–31 ${AppConstants.currentMonthPeriodLabel} • ${AppConstants.defaultSemesterBadge}',
     countdownTitle: '18 Hari Menuju Kiriman',
     countdownSubtitle: 'Estimasi tiba 16 Nov',
     dailyLimitLabel: 'Rp 45.000/hari',
@@ -246,48 +252,43 @@ abstract final class DashboardDummyData {
   static const List<DashboardTransactionItem> recentTransactions = [
     DashboardTransactionItem(
       title: 'Makan Siang Warteg',
-      category: 'Makanan',
+      categoryItem: AppConstants.catMakanan,
       dateLabel: '29 Okt 2024 • 12:45',
       amount: 18000,
       isIncome: false,
       paymentMethod: 'Tunai',
-      icon: Icons.restaurant_menu,
     ),
     DashboardTransactionItem(
       title: 'Fotokopi Modul Kuliah',
-      category: 'Kuliah',
+      categoryItem: AppConstants.catKuliah,
       dateLabel: '28 Okt 2024 • 15:20',
       amount: 15000,
       isIncome: false,
       paymentMethod: 'QRIS',
-      icon: Icons.menu_book_outlined,
     ),
     DashboardTransactionItem(
       title: 'Kiriman Uang Saku Ortu',
-      category: 'Uang Saku',
+      categoryItem: AppConstants.catUangSaku,
       dateLabel: '26 Okt 2024 • 08:30',
       amount: 1500000,
       isIncome: true,
       paymentMethod: 'Transfer Bank',
-      icon: Icons.account_balance_wallet_outlined,
     ),
     DashboardTransactionItem(
       title: 'Top Up Saldo Flazz',
-      category: 'Transportasi',
+      categoryItem: AppConstants.catTransportasi,
       dateLabel: '24 Okt 2024 • 07:15',
       amount: 25000,
       isIncome: false,
       paymentMethod: 'Flazz',
-      icon: Icons.directions_bus_outlined,
     ),
     DashboardTransactionItem(
       title: 'Paket Data Internet Edukasi',
-      category: 'Tagihan',
+      categoryItem: AppConstants.catKosTagihan,
       dateLabel: '22 Okt 2024 • 18:22',
       amount: 75000,
       isIncome: false,
       paymentMethod: 'ShopeePay',
-      icon: Icons.wifi,
     ),
   ];
 
@@ -321,31 +322,9 @@ class DashboardPage extends StatefulWidget {
 }
 
 class _DashboardPageState extends State<DashboardPage> {
-  final int _currentIndex = 0;
+  static const int _currentIndex = 0;
   bool _isBalanceVisible = true;
   DashboardPeriod _selectedPeriod = DashboardPeriod.mingguan;
-
-  void _onItemTapped(int index) {
-    if (index == _currentIndex) return;
-    if (index == 1) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const TransaksiPage()),
-      );
-    } else if (index == 2) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const AnggaranPage()),
-      );
-    } else if (index == 3) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) => const RekomendasiKeuanganPage(),
-        ),
-      );
-    }
-  }
 
   void _openInsightsPage() {
     Navigator.push(
@@ -648,35 +627,19 @@ class _DashboardPageState extends State<DashboardPage> {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    SizedBox(
-                      width: double.infinity,
+                    BasicAppButton(
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        _openInsightsPage();
+                      },
+                      title: 'Lihat Rekomendasi di Halaman Wawasan',
                       height: 46,
-                      child: ElevatedButton.icon(
-                        onPressed: () {
-                          Navigator.pop(ctx);
-                          _openInsightsPage();
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                        icon: const Icon(
-                          Icons.insights_outlined,
-                          color: Colors.white,
-                          size: 18,
-                        ),
-                        label: const Text(
-                          'Lihat Rekomendasi di Halaman Wawasan',
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                      icon: Icons.insights_outlined,
+                      iconSize: 18,
+                      textStyle: const TextStyle(
+                        color: AppColors.textOnPrimary,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                   ],
@@ -689,21 +652,6 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  String _formatRupiah(double nominal) {
-    final intVal = nominal.round().abs();
-    final str = intVal.toString();
-    final buffer = StringBuffer();
-    int count = 0;
-    for (int i = str.length - 1; i >= 0; i--) {
-      count++;
-      buffer.write(str[i]);
-      if (count % 3 == 0 && i != 0) {
-        buffer.write('.');
-      }
-    }
-    return buffer.toString().split('').reversed.join();
-  }
-
   @override
   Widget build(BuildContext context) {
     const profile = DashboardDummyData.profile;
@@ -712,104 +660,43 @@ class _DashboardPageState extends State<DashboardPage> {
         DashboardDummyData.spendingOverviewByPeriod[_selectedPeriod]!;
     const transactions = DashboardDummyData.recentTransactions;
     const insights = DashboardDummyData.insights;
-
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: _buildAppBar(profile),
-      body: SafeArea(
-        child: ScrollConfiguration(
-          behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
-          child: ListView(
-            physics: const ClampingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
-            children: [
-              _buildGreetingHeader(profile),
-              const SizedBox(height: 16),
-              _buildFinancialSummaryCard(summary),
-              const SizedBox(height: 14),
-              _buildCountdownAndLimitBanner(summary),
-              const SizedBox(height: 18),
-              _buildSpendingOverviewCard(activeOverview),
-              const SizedBox(height: 22),
-              _buildFinancialInsightsSection(insights),
-              const SizedBox(height: 22),
-              _buildRecentTransactionsSection(transactions),
-              const SizedBox(height: 24),
-            ],
-          ),
-        ),
-      ),
-      bottomNavigationBar: _buildBottomNavBar(),
+    final horizontalPad = AppConstants.responsiveHorizontalPadding(
+      MediaQuery.sizeOf(context).width,
     );
-  }
 
-  PreferredSizeWidget _buildAppBar(DashboardProfileSummary profile) {
-    return AppBar(
+    return ScaffoldWithNavBar(
+      currentIndex: _currentIndex,
       backgroundColor: AppColors.background,
-      elevation: 0,
-      automaticallyImplyLeading: false,
-      title: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Flexible(
-            child: Text(
-              'FinMind',
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-                color: AppColors.darkNavy,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: AppColors.lightBlueBackground,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              profile.semesterShortBadge,
-              style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: AppColors.stepIndicator,
-              ),
-            ),
-          ),
-        ],
+      appBar: FinMindAppBar(
+        badgeText: profile.semesterShortBadge,
+        hasUnreadNotification: true,
+        onNotificationTap: _showNotificationsSheet,
       ),
-      actions: [
-        IconButton(
-          icon: const Icon(
-            Icons.notifications_outlined,
-            color: AppColors.darkNavy,
+      body: ScrollConfiguration(
+        behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+        child: ListView(
+          physics: const ClampingScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(
+            horizontalPad,
+            8.0,
+            horizontalPad,
+            AppConstants.bottomScrollPadding,
           ),
-          tooltip: 'Notifikasi',
-          onPressed: _showNotificationsSheet,
+          children: [
+            _buildGreetingHeader(profile),
+            const SizedBox(height: 16),
+            _buildFinancialSummaryCard(summary),
+            const SizedBox(height: 14),
+            _buildCountdownAndLimitBanner(summary),
+            const SizedBox(height: 18),
+            _buildSpendingOverviewCard(activeOverview),
+            const SizedBox(height: 22),
+            _buildFinancialInsightsSection(insights),
+            const SizedBox(height: 22),
+            _buildRecentTransactionsSection(transactions),
+          ],
         ),
-        const SizedBox(width: 4),
-        Padding(
-          padding: const EdgeInsets.only(right: 16.0),
-          child: Container(
-            decoration: const BoxDecoration(
-              color: AppColors.darkNavy,
-              shape: BoxShape.circle,
-            ),
-            child: IconButton(
-              icon: const Icon(Icons.person, color: Colors.white, size: 18),
-              tooltip: 'Profil Saya',
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const ProfilePage()),
-                );
-              },
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 
@@ -841,20 +728,11 @@ class _DashboardPageState extends State<DashboardPage> {
           ),
         ),
         const SizedBox(width: 10),
-        Container(
+        PillTag(
+          label: profile.semesterLabel,
+          variant: PillTagVariant.primary,
+          fontSize: 11,
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(
-            color: const Color(0xFFDBEAFE),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Text(
-            profile.semesterLabel,
-            style: const TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.bold,
-              color: AppColors.stepIndicator,
-            ),
-          ),
         ),
       ],
     );
@@ -862,13 +740,13 @@ class _DashboardPageState extends State<DashboardPage> {
 
   Widget _buildFinancialSummaryCard(DashboardFinancialSummary summary) {
     final saldoText = _isBalanceVisible
-        ? 'Rp ${_formatRupiah(summary.availableBalance)}'
+        ? formatRupiah(summary.availableBalance)
         : 'Rp •••••••';
     final incomeText = _isBalanceVisible
-        ? '+Rp ${_formatRupiah(summary.totalIncome)}'
+        ? formatRupiah(summary.totalIncome, showPlusSign: true)
         : '+Rp ••••••';
     final expenseText = _isBalanceVisible
-        ? '-Rp ${_formatRupiah(summary.totalExpense)}'
+        ? formatRupiah(-summary.totalExpense)
         : '-Rp ••••••';
 
     return Container(
@@ -1089,7 +967,7 @@ class _DashboardPageState extends State<DashboardPage> {
           Row(
             children: [
               Expanded(
-                child: ElevatedButton(
+                child: BasicAppButton(
                   onPressed: () {
                     Navigator.push(
                       context,
@@ -1098,41 +976,21 @@ class _DashboardPageState extends State<DashboardPage> {
                       ),
                     );
                   },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 12,
-                      horizontal: 8,
-                    ),
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  child: const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.add, color: Colors.white, size: 16),
-                      SizedBox(width: 4),
-                      Flexible(
-                        child: Text(
-                          'Pemasukan',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ],
+                  title: 'Pemasukan',
+                  height: 44,
+                  icon: Icons.add,
+                  iconSize: 16,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  textStyle: const TextStyle(
+                    color: AppColors.textOnPrimary,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: OutlinedButton(
+                child: BasicAppButton(
                   onPressed: () {
                     Navigator.push(
                       context,
@@ -1141,85 +999,41 @@ class _DashboardPageState extends State<DashboardPage> {
                       ),
                     );
                   },
-                  style: OutlinedButton.styleFrom(
-                    backgroundColor: AppColors.lightBlueBackground,
-                    side: BorderSide.none,
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 12,
-                      horizontal: 8,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  child: const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.remove, color: AppColors.primary, size: 16),
-                      SizedBox(width: 4),
-                      Flexible(
-                        child: Text(
-                          'Pengeluaran',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: AppColors.primary,
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ],
+                  title: 'Pengeluaran',
+                  isOutlined: true,
+                  height: 44,
+                  icon: Icons.remove,
+                  iconSize: 16,
+                  backgroundColor: AppColors.lightBlueBackground,
+                  foregroundColor: AppColors.primary,
+                  borderColor: Colors.transparent,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  textStyle: const TextStyle(
+                    color: AppColors.primary,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton(
-              onPressed: _openInsightsPage,
-              style: OutlinedButton.styleFrom(
-                backgroundColor: AppColors.background,
-                side: const BorderSide(color: Color(0xFFDBEAFE)),
-                padding: const EdgeInsets.symmetric(
-                  vertical: 10,
-                  horizontal: 12,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              child: const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.insights_outlined,
-                    size: 16,
-                    color: AppColors.stepIndicator,
-                  ),
-                  SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      'Buka Wawasan & Insights Keuangan',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.stepIndicator,
-                      ),
-                    ),
-                  ),
-                  SizedBox(width: 4),
-                  Icon(
-                    Icons.arrow_forward_rounded,
-                    size: 15,
-                    color: AppColors.stepIndicator,
-                  ),
-                ],
-              ),
+          BasicAppButton(
+            onPressed: _openInsightsPage,
+            title: 'Buka Wawasan & Insights Keuangan',
+            isOutlined: true,
+            height: 42,
+            icon: Icons.insights_outlined,
+            iconSize: 16,
+            backgroundColor: AppColors.background,
+            foregroundColor: AppColors.stepIndicator,
+            borderColor: const Color(0xFFDBEAFE),
+            borderRadius: 12,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            textStyle: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+              color: AppColors.stepIndicator,
             ),
           ),
         ],
@@ -1395,7 +1209,7 @@ class _DashboardPageState extends State<DashboardPage> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Rp ${_formatRupiah(overview.totalExpense)}',
+                      formatRupiah(overview.totalExpense),
                       style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
@@ -1404,31 +1218,19 @@ class _DashboardPageState extends State<DashboardPage> {
                     ),
                   ],
                 ),
-                Container(
+                PillTag(
+                  label: overview.expenseChangeLabel,
+                  variant: overview.isExpenseImproved
+                      ? PillTagVariant.success
+                      : PillTagVariant.danger,
+                  icon: trendIcon,
+                  backgroundColor: trendBg,
+                  textColor: trendColor,
+                  fontSize: 10.5,
+                  iconSize: 14,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
                     vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: trendBg,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(trendIcon, size: 14, color: trendColor),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Text(
-                          overview.expenseChangeLabel,
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.bold,
-                            color: trendColor,
-                          ),
-                        ),
-                      ),
-                    ],
                   ),
                 ),
               ],
@@ -1511,10 +1313,13 @@ class _DashboardPageState extends State<DashboardPage> {
                       color: AppColors.darkNavy,
                     ),
                   ),
-                  _MiniBadge(
-                    text: 'ML Coach',
+                  PillTag(
+                    label: 'ML Coach',
+                    variant: PillTagVariant.info,
+                    backgroundColor: AppColors.primarySoft,
                     textColor: AppColors.stepIndicator,
-                    bgColor: Color(0xFFDBEAFE),
+                    fontSize: 10,
+                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   ),
                 ],
               ),
@@ -1543,99 +1348,24 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Widget _buildInsightCard(DashboardInsightItem item) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(20),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: () => _onInsightTapped(item),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: item.badgeBgColor,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(item.icon, color: item.accentColor, size: 22),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
-                            item.badgeLabel,
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color: item.accentColor,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                          _MiniBadge(
-                            text: item.metricHighlight,
-                            textColor: item.accentColor,
-                            bgColor: item.badgeBgColor,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        item.title,
-                        style: const TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.darkNavy,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        item.description,
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          color: AppColors.textSecondary,
-                          height: 1.35,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 6),
-                const Padding(
-                  padding: EdgeInsets.only(top: 4),
-                  child: Icon(
-                    Icons.chevron_right_rounded,
-                    size: 20,
-                    color: AppColors.textMuted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+    final variant = switch (item.type) {
+      DashboardInsightType.forecasting => PillTagVariant.info,
+      DashboardInsightType.recommendation => PillTagVariant.primary,
+      DashboardInsightType.riskAnalysis => PillTagVariant.success,
+    };
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: InsightCard(
+        title: item.title,
+        description: item.description,
+        badgeLabel: item.badgeLabel,
+        badgeVariant: variant,
+        highlightText: item.metricHighlight,
+        icon: item.icon,
+        accentColor: item.accentColor,
+        iconBackgroundColor: item.badgeBgColor,
+        onTap: () => _onInsightTapped(item),
       ),
     );
   }
@@ -1693,8 +1423,10 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Widget _buildTransactionItem(DashboardTransactionItem tx) {
-    final amountPrefix = tx.isIncome ? '+Rp ' : '-Rp ';
-    final amountText = '$amountPrefix${_formatRupiah(tx.amount)}';
+    final amountText = formatRupiah(
+      tx.isIncome ? tx.amount : -tx.amount,
+      showPlusSign: tx.isIncome,
+    );
     final amountColor =
         tx.isIncome ? AppColors.stepIndicator : AppColors.darkNavy;
 
@@ -1710,10 +1442,14 @@ class _DashboardPageState extends State<DashboardPage> {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: AppColors.lightBlueBackground,
+              color: tx.categoryItem.backgroundColor,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(tx.icon, color: AppColors.accentBlue, size: 20),
+            child: Icon(
+              tx.categoryItem.icon,
+              color: tx.categoryItem.color,
+              size: 20,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -1736,23 +1472,9 @@ class _DashboardPageState extends State<DashboardPage> {
                   runSpacing: 4,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        tx.category,
-                        style: const TextStyle(
-                          fontSize: 10,
-                          color: AppColors.textSecondary,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
+                    PillTag.fromCategory(
+                      tx.categoryItem,
+                      fontSize: 9.5,
                     ),
                     Text(
                       tx.dateLabel,
@@ -1791,100 +1513,6 @@ class _DashboardPageState extends State<DashboardPage> {
             ],
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildBottomNavBar() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      color: AppColors.background,
-      child: SafeArea(
-        top: false,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(30),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.06),
-                blurRadius: 10,
-                offset: const Offset(0, -2),
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              _buildNavItem(Icons.home_outlined, 'Beranda', 0),
-              _buildNavItem(Icons.receipt_long_outlined, 'Transaksi', 1),
-              _buildNavItem(Icons.pie_chart_outline, 'Anggaran', 2),
-              _buildNavItem(Icons.insights_outlined, 'Wawasan', 3),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildNavItem(IconData icon, String label, int index) {
-    final isSelected = _currentIndex == index;
-    return Expanded(
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => _onItemTapped(index),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              color: isSelected ? AppColors.primary : AppColors.textMuted,
-              size: 24,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                color: isSelected ? AppColors.primary : AppColors.textMuted,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _MiniBadge extends StatelessWidget {
-  const _MiniBadge({
-    required this.text,
-    required this.textColor,
-    required this.bgColor,
-  });
-
-  final String text;
-  final Color textColor;
-  final Color bgColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 10,
-          fontWeight: FontWeight.bold,
-          color: textColor,
-        ),
       ),
     );
   }
