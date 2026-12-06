@@ -22,9 +22,9 @@ class FinMindAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.onProfileTap,
     this.extraActions,
     this.backgroundColor,
-  })  : isSubPage = false,
-        pageIcon = null,
-        onBackTap = null;
+  }) : isSubPage = false,
+       pageIcon = null,
+       onBackTap = null;
 
   /// Mode halaman sub/form: menampilkan tombol kembali, ikon/logo opsional,
   /// judul halaman, dan tombol profil bulat opsional.
@@ -38,11 +38,11 @@ class FinMindAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.onProfileTap,
     this.extraActions,
     this.backgroundColor,
-  })  : isSubPage = true,
-        badgeText = null,
-        showNotificationButton = false,
-        hasUnreadNotification = false,
-        onNotificationTap = null;
+  }) : isSubPage = true,
+       badgeText = null,
+       showNotificationButton = false,
+       hasUnreadNotification = false,
+       onNotificationTap = null;
 
   final String title;
   final String? badgeText;
@@ -138,10 +138,12 @@ class FinMindAppBar extends StatelessWidget implements PreferredSizeWidget {
         ],
       ),
       actions: [
-        if (extraActions != null) ...extraActions!,
+        ...?extraActions,
         if (!isSubPage && showNotificationButton)
           Padding(
-            padding: EdgeInsets.only(right: showProfileButton ? 6.0 : horizontalPad),
+            padding: EdgeInsets.only(
+              right: showProfileButton ? 6.0 : horizontalPad,
+            ),
             child: SizedBox(
               width: 40,
               height: 40,
@@ -151,14 +153,18 @@ class FinMindAppBar extends StatelessWidget implements PreferredSizeWidget {
                 children: [
                   IconButton(
                     padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+                    constraints: const BoxConstraints.tightFor(
+                      width: 40,
+                      height: 40,
+                    ),
                     icon: const Icon(
                       Icons.notifications_outlined,
                       color: AppColors.textPrimary,
                       size: 22,
                     ),
                     tooltip: 'Notifikasi',
-                    onPressed: onNotificationTap ??
+                    onPressed:
+                        onNotificationTap ??
                         () {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
@@ -194,7 +200,8 @@ class FinMindAppBar extends StatelessWidget implements PreferredSizeWidget {
                 shape: const CircleBorder(),
                 child: InkWell(
                   customBorder: const CircleBorder(),
-                  onTap: onProfileTap ??
+                  onTap:
+                      onProfileTap ??
                       () {
                         Navigator.push(
                           context,
