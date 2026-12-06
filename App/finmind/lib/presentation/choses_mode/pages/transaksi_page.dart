@@ -244,7 +244,7 @@ class _TransaksiPageState extends State<TransaksiPage> {
                 padding: const EdgeInsets.only(right: 8),
                 physics: const BouncingScrollPhysics(),
                 itemCount: _filterOptions.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
                 itemBuilder: (context, index) {
                   return _buildFilterChip(_filterOptions[index]);
                 },
@@ -426,17 +426,17 @@ class _TransaksiPageState extends State<TransaksiPage> {
 
       final (icon, title) = switch (group) {
         _TransaksiGroup.hariIni => (
-            Icons.calendar_today_outlined,
-            'Hari Ini — ${formatTanggal(DateTime(2024, 10, 24), pattern: 'd MMMM yyyy')}',
-          ),
+          Icons.calendar_today_outlined,
+          'Hari Ini — ${formatTanggal(DateTime(2024, 10, 24), pattern: 'd MMMM yyyy')}',
+        ),
         _TransaksiGroup.kemarin => (
-            Icons.history_rounded,
-            'Kemarin — ${formatTanggal(DateTime(2024, 10, 23), pattern: 'd MMMM yyyy')}',
-          ),
+          Icons.history_rounded,
+          'Kemarin — ${formatTanggal(DateTime(2024, 10, 23), pattern: 'd MMMM yyyy')}',
+        ),
         _TransaksiGroup.mingguLalu => (
-            Icons.date_range_outlined,
-            '${formatTanggal(DateTime(2024, 10, 20), pattern: 'd MMMM yyyy')} — Minggu Lalu',
-          ),
+          Icons.date_range_outlined,
+          '${formatTanggal(DateTime(2024, 10, 20), pattern: 'd MMMM yyyy')} — Minggu Lalu',
+        ),
       };
 
       final totalLabel = hasIncome && netTotal > 0

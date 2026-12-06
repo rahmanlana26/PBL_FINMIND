@@ -23,8 +23,7 @@ class _RekomendasiItem {
     required this.btnIcon,
     required this.isPrimaryBtn,
     this.iconOverride,
-    this.isApplied = false,
-  });
+  }) : isApplied = false;
 
   final String judul;
   final String subjudul;
