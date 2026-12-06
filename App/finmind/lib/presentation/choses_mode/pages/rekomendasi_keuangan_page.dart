@@ -8,6 +8,7 @@ import 'package:finmind/common/widgets/scaffold_with_navbar.dart';
 import 'package:finmind/core/configs/app_constants.dart';
 import 'package:finmind/core/configs/theme/app_colors.dart';
 import 'package:finmind/core/utils/formatters.dart';
+import 'package:finmind/presentation/forecasting/pages/expense_forecasting_page.dart';
 import 'pola_konsumsi_page.dart';
 
 class _RekomendasiItem {
@@ -220,6 +221,56 @@ class _RekomendasiKeuanganPageState extends State<RekomendasiKeuanganPage> {
             const SizedBox(height: 16),
 
             // Banner Akses Pola Konsumsi (K-Means AI)
+            Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(14),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const ExpenseForecastingPage(),
+                  ),
+                ),
+                child: Ink(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.lightBlueBackground,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.blueBorder),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(
+                        Icons.auto_graph_rounded,
+                        color: AppColors.primary,
+                        size: 20,
+                      ),
+                      SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Lihat Expense Forecasting (7 Hari)',
+                          style: TextStyle(
+                            color: AppColors.primary,
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        color: AppColors.primary,
+                        size: 20,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
             Material(
               color: Colors.transparent,
               borderRadius: BorderRadius.circular(14),

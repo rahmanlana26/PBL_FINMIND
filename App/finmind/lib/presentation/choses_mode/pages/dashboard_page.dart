@@ -8,6 +8,7 @@ import 'package:finmind/common/widgets/scaffold_with_navbar.dart';
 import 'package:finmind/core/configs/app_constants.dart';
 import 'package:finmind/core/configs/theme/app_colors.dart';
 import 'package:finmind/core/utils/formatters.dart';
+import 'package:finmind/presentation/forecasting/pages/expense_forecasting_page.dart';
 import 'rekomendasi_keuangan_page.dart';
 import 'tambah_pemasukan_page.dart';
 import 'tambah_pengeluaran_page.dart';
@@ -627,6 +628,25 @@ class _DashboardPageState extends State<DashboardPage> {
                       ),
                     ),
                     const SizedBox(height: 10),
+                    if (item.type == DashboardInsightType.forecasting) ...[
+                      BasicAppButton(
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const ExpenseForecastingPage(),
+                            ),
+                          );
+                        },
+                        title: 'Buka Detail Expense Forecasting',
+                        isOutlined: true,
+                        height: 46,
+                        icon: Icons.auto_graph_rounded,
+                        iconSize: 18,
+                      ),
+                      const SizedBox(height: 10),
+                    ],
                     BasicAppButton(
                       onPressed: () {
                         Navigator.pop(ctx);
