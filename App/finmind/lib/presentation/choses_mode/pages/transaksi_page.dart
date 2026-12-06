@@ -1,4 +1,5 @@
 import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:finmind/common/widgets/finmind_app_bar.dart';
 import 'package:finmind/common/widgets/pill_tag.dart';
@@ -8,18 +9,22 @@ import 'package:finmind/core/configs/app_constants.dart';
 import 'package:finmind/core/configs/theme/app_colors.dart';
 import 'package:finmind/core/utils/formatters.dart';
 
+enum _TransaksiGroup { hariIni, kemarin, mingguLalu }
+
 class _TransaksiDummyItem {
   const _TransaksiDummyItem({
     required this.title,
     required this.category,
     required this.waktu,
     required this.nominal,
+    required this.group,
   });
 
   final String title;
   final CategoryItem category;
   final String waktu;
   final double nominal;
+  final _TransaksiGroup group;
 
   bool get isIncome => category.type == TransactionType.income;
 }
@@ -45,44 +50,44 @@ class _TransaksiPageState extends State<TransaksiPage> {
     const _TransaksiDummyItem(
       title: 'Kantin Fakultas Teknik',
       category: AppConstants.catMakanan,
-      waktu: 'Hari Ini, 12:35 • QRIS GoPay',
+      waktu: '12:35 • QRIS GoPay',
       nominal: 18000,
+      group: _TransaksiGroup.hariIni,
     ),
     const _TransaksiDummyItem(
       title: 'Top Up Saldo Flazz',
       category: AppConstants.catTransportasi,
-      waktu: 'Hari Ini, 07:15 • Flazz Mandiri',
+      waktu: '07:15 • Flazz Mandiri',
       nominal: 25000,
+      group: _TransaksiGroup.hariIni,
     ),
     const _TransaksiDummyItem(
       title: 'Transfer Honor Magang',
       category: AppConstants.catGajiMagang,
-      waktu: 'Kemarin, 16:40 • Bank BNI',
+      waktu: '16:40 • Bank BNI',
       nominal: 800000,
-    ),
-    _TransaksiDummyItem(
-      title: 'Kiriman Uang Saku Ortu',
-      category: AppConstants.catUangSaku,
-      waktu: '${formatTanggal(DateTime(2024, 10, 26))} • Bank BRI',
-      nominal: 1500000,
+      group: _TransaksiGroup.kemarin,
     ),
     const _TransaksiDummyItem(
       title: 'Fotokopi Diktat Kalkulus',
       category: AppConstants.catKuliah,
-      waktu: 'Kemarin, 13:10 • Tunai',
+      waktu: '13:10 • Tunai',
       nominal: 15000,
+      group: _TransaksiGroup.kemarin,
     ),
     const _TransaksiDummyItem(
       title: 'Kopi Susu Belajar Bersama',
       category: AppConstants.catHiburan,
-      waktu: 'Kemarin, 10:05 • QRIS Dana',
+      waktu: '10:05 • QRIS Dana',
       nominal: 22000,
+      group: _TransaksiGroup.kemarin,
     ),
-    _TransaksiDummyItem(
+    const _TransaksiDummyItem(
       title: 'Paket Data Internet Edukasi',
-      category: AppConstants.catKosTagihan,
-      waktu: '${formatTanggal(DateTime(2024, 10, 20))} • ShopeePay',
+      category: AppConstants.catKuliah,
+      waktu: '18:22 • ShopeePay',
       nominal: 75000,
+      group: _TransaksiGroup.mingguLalu,
     ),
   ];
 
@@ -358,7 +363,7 @@ class _TransaksiPageState extends State<TransaksiPage> {
             ),
             const SizedBox(height: 20),
 
-            // Daftar Transaksi Dinamis
+            // Daftar Transaksi Dinamis (3 Kelompok: Hari Ini, Kemarin, Minggu Lalu)
             if (transaksiTampil.isEmpty)
               StateView.empty(
                 compact: true,
@@ -368,15 +373,9 @@ class _TransaksiPageState extends State<TransaksiPage> {
                 actionLabel: 'Reset Filter',
                 onAction: _resetFilters,
               )
-            else
-              ListView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: transaksiTampil.length,
-                itemBuilder: (context, index) {
-                  return _buildTransactionItem(transaksiTampil[index]);
-                },
-              ),
+            else ...[
+              ..._buildGroupedSections(transaksiTampil),
+            ],
 
             const SizedBox(height: 16),
             Column(
@@ -405,6 +404,89 @@ class _TransaksiPageState extends State<TransaksiPage> {
         ),
       ),
     );
+  }
+
+  List<Widget> _buildGroupedSections(List<_TransaksiDummyItem> items) {
+    const groupOrder = [
+      _TransaksiGroup.hariIni,
+      _TransaksiGroup.kemarin,
+      _TransaksiGroup.mingguLalu,
+    ];
+
+    final widgets = <Widget>[];
+    for (final group in groupOrder) {
+      final groupItems = items.where((item) => item.group == group).toList();
+      if (groupItems.isEmpty) continue;
+
+      final netTotal = groupItems.fold<double>(
+        0,
+        (sum, item) => sum + (item.isIncome ? item.nominal : -item.nominal),
+      );
+      final hasIncome = groupItems.any((item) => item.isIncome);
+
+      final (icon, title) = switch (group) {
+        _TransaksiGroup.hariIni => (
+            Icons.calendar_today_outlined,
+            'Hari Ini — ${formatTanggal(DateTime(2024, 10, 24), pattern: 'd MMMM yyyy')}',
+          ),
+        _TransaksiGroup.kemarin => (
+            Icons.history_rounded,
+            'Kemarin — ${formatTanggal(DateTime(2024, 10, 23), pattern: 'd MMMM yyyy')}',
+          ),
+        _TransaksiGroup.mingguLalu => (
+            Icons.date_range_outlined,
+            '${formatTanggal(DateTime(2024, 10, 20), pattern: 'd MMMM yyyy')} — Minggu Lalu',
+          ),
+      };
+
+      final totalLabel = hasIncome && netTotal > 0
+          ? '${formatRupiah(netTotal, showPlusSign: true)} Net'
+          : formatRupiah(netTotal, showPlusSign: true);
+
+      if (widgets.isNotEmpty) {
+        widgets.add(const SizedBox(height: 10));
+      }
+
+      widgets.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Row(
+            children: [
+              Icon(icon, size: 15, color: AppColors.textSecondary),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                totalLabel,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: netTotal >= 0
+                      ? AppColors.primary
+                      : AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      for (final item in groupItems) {
+        widgets.add(_buildTransactionItem(item));
+      }
+    }
+    return widgets;
   }
 
   Widget _buildFilterChip(String label) {
@@ -447,7 +529,10 @@ class _TransaksiPageState extends State<TransaksiPage> {
           judul,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 10.5, color: AppColors.textSecondary),
+          style: const TextStyle(
+            fontSize: 10.5,
+            color: AppColors.textSecondary,
+          ),
         ),
         const SizedBox(height: 4),
         FittedBox(
@@ -515,10 +600,7 @@ class _TransaksiPageState extends State<TransaksiPage> {
                   runSpacing: 4,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    PillTag.fromCategory(
-                      item.category,
-                      fontSize: 9.5,
-                    ),
+                    PillTag.fromCategory(item.category, fontSize: 9.5),
                     Text(
                       item.waktu,
                       style: const TextStyle(
