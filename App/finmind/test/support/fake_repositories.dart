@@ -433,10 +433,16 @@ class FakeDashboardRepository implements DashboardRepository {
   int fetchCalls = 0;
   String? lastTargetMonth;
 
+  /// Bila diisi, `fetchSummary()` menunggu future ini sebelum menjawab. Dipakai
+  /// tes widget untuk mengamati state loading.
+  Future<void>? fetchGate;
+
   @override
   Future<DashboardSummary> fetchSummary({String? targetMonth}) async {
     fetchCalls++;
     lastTargetMonth = targetMonth;
+    final gate = fetchGate;
+    if (gate != null) await gate;
     final error = fetchError;
     if (error != null) throw error;
     return summary ?? FakeModels.dashboardSummary();

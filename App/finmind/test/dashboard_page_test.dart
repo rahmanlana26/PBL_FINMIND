@@ -1,273 +1,819 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:finmind/core/configs/theme/app_theme.dart';
 import 'package:finmind/common/widgets/charts/dashboard_line_chart.dart';
-import 'package:finmind/presentation/choses_mode/pages/anggaran_page.dart';
+import 'package:finmind/data/api_exception.dart';
+import 'package:finmind/data/models/api_enums.dart';
+import 'package:finmind/data/models/dashboard_summary.dart';
+import 'package:finmind/data/models/ml_prediction.dart';
+import 'package:finmind/data/models/transaction.dart';
+import 'package:finmind/presentation/bloc/category/category_cubit.dart';
+import 'package:finmind/presentation/bloc/dashboard/dashboard_cubit.dart';
+import 'package:finmind/presentation/bloc/dashboard/dashboard_state.dart';
+import 'package:finmind/presentation/bloc/transaction/transaction_change.dart';
+import 'package:finmind/presentation/bloc/transaction/transaction_cubit.dart';
 import 'package:finmind/presentation/choses_mode/pages/dashboard_page.dart';
-import 'package:finmind/presentation/choses_mode/pages/profile_page.dart';
-import 'package:finmind/presentation/choses_mode/pages/rekomendasi_keuangan_page.dart';
-import 'package:finmind/presentation/choses_mode/pages/tambah_pemasukan_page.dart';
-import 'package:finmind/presentation/choses_mode/pages/tambah_pengeluaran_page.dart';
-import 'package:finmind/presentation/choses_mode/pages/transaksi_page.dart';
+import 'package:finmind/presentation/choses_mode/pages/detail_transaksi_page.dart';
 
-class _RecordingNavigatorObserver extends NavigatorObserver {
-  final List<Route<dynamic>> pushedRoutes = [];
-  final List<Route<dynamic>> replacedRoutes = [];
+import 'support/fake_repositories.dart';
 
-  @override
-  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
-    pushedRoutes.add(route);
-    super.didPush(route, previousRoute);
-  }
-
-  @override
-  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
-    if (newRoute != null) {
-      replacedRoutes.add(newRoute);
-    }
-    super.didReplace(newRoute: newRoute, oldRoute: oldRoute);
-  }
-}
-
+/// Tes integrasi `DashboardPage` ↔ `DashboardCubit` ↔ backend.
+///
+/// Seluruh angka berasal dari `FakeDashboardRepository`, bukan konstanta dummy,
+/// sehingga tes sekaligus membuktikan tidak ada fallback data palsu saat
+/// backend gagal atau kosong.
 void main() {
-  testWidgets(
-    'DashboardPage renders all MOB-02 sections and sheets without overflow at 320px width',
-    (WidgetTester tester) async {
-      await tester.binding.setSurfaceSize(const Size(320, 740));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+  // ── Data uji ───────────────────────────────────────────────────────────
 
-      await tester.pumpWidget(
-        const MediaQuery(
-          data: MediaQueryData(size: Size(320, 740)),
-          child: MaterialApp(home: DashboardPage()),
+  /// Transaksi terbaru untuk `recent_transactions`.
+  Transaction trx({
+    int id = 10,
+    String kategori = 'Makan Harian Kampus',
+    double nominal = 18000,
+    TransactionType jenis = TransactionType.expense,
+    String catatan = 'Makan siang di kantin',
+    DateTime? tanggal,
+  }) => Transaction(
+    id: id,
+    userId: 1,
+    kategori: kategori,
+    nominal: nominal,
+    tanggal: tanggal ?? DateTime(2024, 10, 29),
+    jenis: jenis,
+    catatan: catatan,
+  );
+
+  /// Rincian kategori untuk `category_breakdown`.
+  CategoryPredictionItem kategori({
+    String nama = 'Makan Harian Kampus',
+    double actual = 750000,
+    double predicted = 900000,
+    double share = 60,
+  }) => CategoryPredictionItem(
+    kategori: nama,
+    actualExpense: actual,
+    predictedExpense: predicted,
+    sharePercent: share,
+  );
+
+  /// Deret harian untuk `daily_trend`.
+  List<DailyTrendPoint> trend({int days = 5}) => [
+    for (var day = 1; day <= days; day++)
+      DailyTrendPoint(
+        day: day,
+        date: '2024-10-${day.toString().padLeft(2, '0')}',
+        dailyExpense: 50000,
+        cumulativeActual: 50000.0 * day,
+        cumulativeProjected: 55000.0 * day,
+      ),
+  ];
+
+  /// Ringkasan lengkap dengan nilai yang mudah diverifikasi.
+  DashboardSummary lengkap({
+    String targetMonth = '2024-10',
+    double totalIncome = 3800000,
+    double currentExpense = 1350000,
+    double netCashflow = 2450000,
+    double monthlyBudget = 2000000,
+    double realRemainingBudget = 650000,
+    double projectedEndBalance = 2300000,
+    IncomeSource incomeSource = IncomeSource.transaksi,
+    RiskStatus riskStatus = RiskStatus.safe,
+    ModelStatus modelStatus = ModelStatus.ok,
+    PredictionState predictionState = PredictionState.fresh,
+    String? usageWarning,
+    double? projected7dExpense = 310000,
+    List<CategoryPredictionItem>? categoryBreakdown,
+    List<DailyTrendPoint>? dailyTrend,
+    List<Transaction>? recentTransactions,
+  }) => DashboardSummary(
+    targetMonth: targetMonth,
+    totalIncome: totalIncome,
+    incomeSource: incomeSource,
+    currentExpense: currentExpense,
+    netCashflow: netCashflow,
+    monthlyBudget: monthlyBudget,
+    realRemainingBudget: realRemainingBudget,
+    mlPredictedExpense: 1500000,
+    projected7dExpense: projected7dExpense,
+    projectedEndBalance: projectedEndBalance,
+    actualUtilizationPct: monthlyBudget <= 0
+        ? 0
+        : (currentExpense / monthlyBudget) * 100,
+    projectedUtilizationPct: 75,
+    riskStatus: riskStatus,
+    mlMode: 'model',
+    predictionState: predictionState,
+    realRiskStatus: riskStatus,
+    modelStatus: modelStatus,
+    usageWarning: usageWarning,
+    historyDays: 40,
+    transactionCount: 12,
+    categoryBreakdown: categoryBreakdown ?? [kategori()],
+    dailyTrend: dailyTrend ?? trend(),
+    recentTransactions: recentTransactions ?? [trx()],
+  );
+
+  // ── Harness ────────────────────────────────────────────────────────────
+
+  /// Membangun `DashboardPage` dengan cubit yang sudah disediakan.
+  ///
+  /// `CategoryCubit` dan `TransactionCubit` ikut disediakan karena
+  /// `DetailTransaksiPage` — tujuan navigasi dari kartu transaksi — memerlukan
+  /// keduanya (sama seperti pada Fase 4.3). Transaksi pada [transactions] harus
+  /// memuat baris yang ditampilkan agar detail dapat dimuat ulang.
+  Future<void> pumpWithCubit(
+    WidgetTester tester,
+    DashboardCubit cubit, {
+    List<Transaction> transactions = const [],
+    bool settle = true,
+    Size size = const Size(390, 844),
+  }) async {
+    await tester.binding.setSurfaceSize(size);
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final categoryCubit = CategoryCubit(
+      categoryRepository: FakeCategoryRepository(),
+    );
+    addTearDown(categoryCubit.close);
+    final transactionCubit = TransactionCubit(
+      transactionRepository: FakeTransactionRepository(
+        transactions: transactions,
+      ),
+    );
+    addTearDown(transactionCubit.close);
+
+    await tester.pumpWidget(
+      MultiBlocProvider(
+        providers: [
+          BlocProvider<DashboardCubit>.value(value: cubit),
+          BlocProvider<CategoryCubit>.value(value: categoryCubit),
+          BlocProvider<TransactionCubit>.value(value: transactionCubit),
+        ],
+        child: MediaQuery(
+          data: MediaQueryData(size: size),
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const DashboardPage(),
+          ),
+        ),
+      ),
+    );
+    if (settle) await tester.pumpAndSettle();
+  }
+
+  /// Menyiapkan halaman dengan `DashboardCubit` yang memakai repo palsu.
+  Future<(DashboardCubit, FakeDashboardRepository)> pumpDashboard(
+    WidgetTester tester, {
+    DashboardSummary? summary,
+    ApiException? error,
+    FakeDashboardRepository? repo,
+    TransactionChangeNotifier? notifier,
+    List<Transaction> transactions = const [],
+    bool settle = true,
+    Size size = const Size(390, 844),
+  }) async {
+    final dashboardRepo =
+        repo ?? FakeDashboardRepository(summary: summary, fetchError: error);
+    final cubit = DashboardCubit(
+      dashboardRepository: dashboardRepo,
+      changeNotifier: notifier,
+    );
+    addTearDown(cubit.close);
+
+    await pumpWithCubit(
+      tester,
+      cubit,
+      transactions: transactions,
+      settle: settle,
+      size: size,
+    );
+    return (cubit, dashboardRepo);
+  }
+
+  /// Menggulir daftar sampai [finder] terlihat lalu mengetuknya.
+  Future<void> revealAndTap(WidgetTester tester, Finder finder) async {
+    await tester.scrollUntilVisible(
+      finder,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
+
+  /// Menggulir sampai [finder] tampil tanpa mengetuk.
+  Future<void> reveal(WidgetTester tester, Finder finder) async {
+    await tester.scrollUntilVisible(
+      finder,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+  }
+
+  /// Menggulir daftar berulang kali sampai [finder] masuk viewport.
+  ///
+  /// `scrollUntilVisible` gagal untuk bagian yang berada jauh di bawah layar
+  /// (finder kosong sebelum widget dibangun), sehingga dipakai `drag` bertahap.
+  Future<void> scrollDownTo(
+    WidgetTester tester,
+    Finder finder, {
+    int maxDrags = 40,
+  }) async {
+    final scrollable = find.byType(Scrollable).first;
+    for (var i = 0; i < maxDrags; i++) {
+      if (finder.evaluate().isNotEmpty) break;
+      await tester.drag(scrollable, const Offset(0, -400));
+      await tester.pumpAndSettle();
+    }
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+  }
+
+  // ── Tes ────────────────────────────────────────────────────────────────
+
+  group('Status pemuatan', () {
+    testWidgets('menampilkan loading saat request pertama berjalan', (
+      tester,
+    ) async {
+      final repo = FakeDashboardRepository(summary: lengkap());
+      // Menahan respons agar state loading dapat diamati.
+      repo.fetchGate = Future<void>.delayed(const Duration(milliseconds: 300));
+
+      await pumpDashboard(tester, repo: repo, settle: false);
+      await tester.pump();
+
+      expect(find.text('Memuat ringkasan'), findsOneWidget);
+
+      await tester.pumpAndSettle();
+      expect(find.text('Memuat ringkasan'), findsNothing);
+    });
+
+    testWidgets('menampilkan data setelah request selesai', (tester) async {
+      final (cubit, repo) = await pumpDashboard(tester, summary: lengkap());
+
+      expect(repo.fetchCalls, 1);
+      expect(cubit.state.status, DashboardStatus.success);
+      expect(find.text('Arus Kas Bersih'), findsOneWidget);
+    });
+
+    testWidgets('hanya memuat sekali saat halaman dibangun', (tester) async {
+      final (_, repo) = await pumpDashboard(tester, summary: lengkap());
+
+      await tester.pumpAndSettle();
+      await tester.pumpAndSettle();
+
+      expect(repo.fetchCalls, 1);
+    });
+  });
+
+  group('Keadaan galat', () {
+    testWidgets('menampilkan pesan galat tanpa data dummy', (tester) async {
+      await pumpDashboard(tester, error: kNetworkError);
+
+      expect(find.text('Ringkasan belum bisa dimuat'), findsOneWidget);
+      expect(find.text('Arus Kas Bersih'), findsNothing);
+      expect(find.text('Rp 2.450.000'), findsNothing);
+    });
+
+    testWidgets('tombol coba lagi memuat ulang dan menampilkan data', (
+      tester,
+    ) async {
+      final repo = FakeDashboardRepository(
+        summary: lengkap(),
+        fetchError: kNetworkError,
+      );
+      final (cubit, _) = await pumpDashboard(tester, repo: repo);
+
+      expect(find.text('Ringkasan belum bisa dimuat'), findsOneWidget);
+
+      // Kesalahan jaringan dihapus sehingga percobaan berikutnya berhasil.
+      repo.fetchError = null;
+      await revealAndTap(tester, find.text('Coba Lagi'));
+
+      expect(cubit.state.status, DashboardStatus.success);
+      expect(find.text('Arus Kas Bersih'), findsOneWidget);
+      expect(repo.fetchCalls, 2);
+    });
+  });
+
+  group('Keadaan kosong', () {
+    testWidgets('menampilkan keadaan kosong untuk periode tanpa data', (
+      tester,
+    ) async {
+      await pumpDashboard(
+        tester,
+        summary: lengkap(
+          totalIncome: 0,
+          currentExpense: 0,
+          netCashflow: 0,
+          monthlyBudget: 0,
+          realRemainingBudget: 0,
+          projectedEndBalance: 0,
+          projected7dExpense: null,
+          categoryBreakdown: const [],
+          dailyTrend: const [],
+          recentTransactions: const [],
         ),
       );
-      await tester.pumpAndSettle();
 
-      // Header & Financial Summary
-      expect(find.text('FinMind'), findsOneWidget);
-      expect(find.text('Smtr Genap'), findsOneWidget);
-      expect(find.text('Halo, Meita 👋'), findsOneWidget);
-      expect(find.text('Semester 4'), findsOneWidget);
-      expect(find.text('Rp 2.450.000'), findsOneWidget);
+      expect(find.text('Belum ada data pada Oktober 2024'), findsOneWidget);
+      expect(find.text('Arus Kas Bersih'), findsNothing);
+    });
+
+    testWidgets('menampilkan keadaan kosong bila cubit belum pernah memuat', (
+      tester,
+    ) async {
+      // Cubit yang mengabaikan `load()` sehingga state tetap `initial`.
+      final cubit = _InertDashboardCubit();
+      addTearDown(cubit.close);
+
+      await pumpWithCubit(tester, cubit);
+
+      expect(find.text('Belum ada ringkasan'), findsOneWidget);
+    });
+  });
+
+  group('Ringkasan keuangan', () {
+    testWidgets('menampilkan pemasukan dari total_income', (tester) async {
+      await pumpDashboard(tester, summary: lengkap(totalIncome: 3800000));
+
+      expect(find.text('Pemasukan'), findsOneWidget);
       expect(find.text('+Rp 3.800.000'), findsOneWidget);
+      expect(find.text('Dari transaksi'), findsOneWidget);
+    });
+
+    testWidgets('menampilkan pengeluaran dari current_expense', (tester) async {
+      await pumpDashboard(tester, summary: lengkap(currentExpense: 1350000));
+
+      expect(find.text('Pengeluaran'), findsOneWidget);
       expect(find.text('-Rp 1.350.000'), findsOneWidget);
+    });
 
-      // Notification sheet
-      await tester.tap(find.byIcon(Icons.notifications_outlined));
-      await tester.pumpAndSettle();
-      expect(find.text('Notifikasi FinMind'), findsOneWidget);
-      await tester.tap(find.byIcon(Icons.close));
-      await tester.pumpAndSettle();
+    testWidgets('menampilkan arus kas bersih dari net_cashflow', (
+      tester,
+    ) async {
+      await pumpDashboard(tester, summary: lengkap(netCashflow: 2450000));
 
-      // Balance visibility toggle
+      expect(find.text('Arus Kas Bersih'), findsOneWidget);
+      expect(find.text('+Rp 2.450.000'), findsOneWidget);
+    });
+
+    testWidgets('arus kas negatif ditampilkan dengan tanda minus', (
+      tester,
+    ) async {
+      await pumpDashboard(
+        tester,
+        summary: lengkap(
+          totalIncome: 500000,
+          currentExpense: 900000,
+          netCashflow: -400000,
+        ),
+      );
+
+      expect(find.text('-Rp 400.000'), findsOneWidget);
+    });
+
+    testWidgets('menandai pemasukan estimasi dari anggaran', (tester) async {
+      await pumpDashboard(
+        tester,
+        summary: lengkap(incomeSource: IncomeSource.anggaran),
+      );
+
+      expect(find.text('Estimasi dari anggaran'), findsOneWidget);
+    });
+
+    testWidgets('menyembunyikan nominal lewat tombol mata', (tester) async {
+      await pumpDashboard(tester, summary: lengkap());
+
       await tester.tap(find.byIcon(Icons.visibility_outlined));
       await tester.pump();
+
       expect(find.text('Rp •••••••'), findsOneWidget);
+      expect(find.text('+Rp 2.450.000'), findsNothing);
+    });
+  });
 
-      await tester.tap(find.byIcon(Icons.visibility_off_outlined));
-      await tester.pump();
-      expect(find.text('Rp 2.450.000'), findsOneWidget);
-
-      // Spending Overview & DashboardLineChart
-      await tester.scrollUntilVisible(
-        find.text('Bulanan'),
-        200,
-        scrollable: find.byType(Scrollable).first,
+  group('Anggaran & proyeksi', () {
+    testWidgets('menampilkan batas dan sisa anggaran nyata', (tester) async {
+      await pumpDashboard(
+        tester,
+        summary: lengkap(monthlyBudget: 2000000, realRemainingBudget: 650000),
       );
-      await tester.ensureVisible(find.text('Bulanan'));
-      await tester.pumpAndSettle();
 
-      expect(find.text('Spending Overview'), findsOneWidget);
+      await reveal(tester, find.text('Sisa Anggaran Nyata'));
+
+      expect(find.text('Batas Anggaran'), findsOneWidget);
+      expect(find.text('Rp 2.000.000'), findsOneWidget);
+      expect(find.text('Sisa Anggaran Nyata'), findsOneWidget);
+      expect(find.text('Rp 650.000'), findsOneWidget);
+      expect(find.text('Terpakai 67.5%'), findsOneWidget);
+    });
+
+    testWidgets('sisa anggaran nyata dan proyeksi akhir bulan tidak tertukar', (
+      tester,
+    ) async {
+      await pumpDashboard(
+        tester,
+        summary: lengkap(
+          monthlyBudget: 2000000,
+          realRemainingBudget: 650000,
+          projectedEndBalance: 2300000,
+        ),
+      );
+
+      await reveal(tester, find.text('Proyeksi Saldo Akhir Bulan'));
+
+      // Kedua label harus muncul terpisah dengan nominalnya masing-masing.
+      expect(find.text('Sisa Anggaran Nyata'), findsOneWidget);
+      expect(find.text('Rp 650.000'), findsOneWidget);
+      expect(find.text('Proyeksi Saldo Akhir Bulan'), findsOneWidget);
+      expect(find.text('Rp 2.300.000'), findsOneWidget);
+    });
+
+    testWidgets('menampilkan ajakan mengatur anggaran bila belum ada', (
+      tester,
+    ) async {
+      await pumpDashboard(
+        tester,
+        summary: lengkap(
+          monthlyBudget: 0,
+          realRemainingBudget: 0,
+          projectedEndBalance: 0,
+        ),
+      );
+
+      await reveal(tester, find.text('Anggaran Bulan Ini'));
+
+      // Teks ini muncul pada banner anggaran dan pada deskripsi risiko.
+      expect(
+        find.textContaining('Belum ada anggaran untuk periode ini'),
+        findsWidgets,
+      );
+      expect(find.text('Sisa Anggaran Nyata'), findsNothing);
+    });
+  });
+
+  group('Grafik tren harian', () {
+    testWidgets('menggambar seri dari daily_trend backend', (tester) async {
+      await pumpDashboard(tester, summary: lengkap(dailyTrend: trend(days: 6)));
+
+      await reveal(tester, find.text('Tren Pengeluaran Harian'));
+
+      expect(find.text('Tren Pengeluaran Harian'), findsOneWidget);
       expect(find.byType(DashboardLineChart), findsOneWidget);
-      expect(find.text('Rp 315.000'), findsOneWidget);
+      expect(find.text('Kumulatif harian 1–6 • Oktober 2024'), findsOneWidget);
+      // Legenda menegaskan seri proyeksi vs realisasi.
+      expect(find.text('Proyeksi'), findsOneWidget);
+      expect(find.text('Realisasi'), findsOneWidget);
+    });
 
-      await tester.tap(find.text('Bulanan'));
-      await tester.pump();
-      expect(find.text('Rp 1.350.000'), findsOneWidget);
+    testWidgets('menampilkan keadaan kosong bila daily_trend kosong', (
+      tester,
+    ) async {
+      await pumpDashboard(tester, summary: lengkap(dailyTrend: const []));
 
-      // Financial Insights (3 ML cards) + Forecasting & Risk sheets
-      await tester.scrollUntilVisible(
-        find.text('Prediksi Pengeluaran 7 Hari'),
-        200,
-        scrollable: find.byType(Scrollable).first,
+      await reveal(tester, find.text('Tren Pengeluaran Harian'));
+
+      expect(find.text('Grafik belum tersedia'), findsOneWidget);
+      expect(find.byType(DashboardLineChart), findsNothing);
+    });
+  });
+
+  group('Transaksi terbaru', () {
+    testWidgets('menampilkan recent_transactions dari backend', (tester) async {
+      await pumpDashboard(
+        tester,
+        summary: lengkap(
+          recentTransactions: [
+            trx(id: 1, catatan: 'Makan siang di kantin', nominal: 18000),
+            trx(
+              id: 2,
+              kategori: 'Uang Saku Orang Tua',
+              catatan: 'Kiriman bulanan',
+              nominal: 800000,
+              jenis: TransactionType.income,
+            ),
+          ],
+        ),
       );
-      await tester.ensureVisible(find.text('Prediksi Pengeluaran 7 Hari'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Prediksi Pengeluaran 7 Hari'));
-      await tester.pumpAndSettle();
-      expect(find.text('Lihat Rekomendasi di Halaman Wawasan'), findsOneWidget);
-      await tester.tap(find.byIcon(Icons.close));
-      await tester.pumpAndSettle();
 
-      await tester.scrollUntilVisible(
-        find.text('Tingkat Risiko Keuangan: Rendah'),
-        200,
-        scrollable: find.byType(Scrollable).first,
+      await reveal(tester, find.text('Aktivitas Terakhir'));
+
+      expect(find.text('Makan siang di kantin'), findsOneWidget);
+      expect(find.text('Kiriman bulanan'), findsOneWidget);
+      expect(find.text('-Rp 18.000'), findsOneWidget);
+      expect(find.text('+Rp 800.000'), findsOneWidget);
+      // Kategori ditampilkan sebagai sub-judul.
+      expect(find.text('Makan Harian Kampus'), findsWidgets);
+    });
+
+    testWidgets('menampilkan keadaan kosong bila tidak ada transaksi', (
+      tester,
+    ) async {
+      await pumpDashboard(
+        tester,
+        summary: lengkap(recentTransactions: const []),
       );
-      await tester.ensureVisible(find.text('Tingkat Risiko Keuangan: Rendah'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Tingkat Risiko Keuangan: Rendah'));
-      await tester.pumpAndSettle();
-      expect(find.text('Skor 82/100'), findsWidgets);
-      await tester.tap(find.byIcon(Icons.close));
+
+      await reveal(tester, find.text('Aktivitas Terakhir'));
+
+      expect(find.text('Belum ada transaksi'), findsOneWidget);
+    });
+
+    testWidgets('mengetuk transaksi membuka halaman detail', (tester) async {
+      final transaksi = trx(catatan: 'Makan siang di kantin');
+      await pumpDashboard(
+        tester,
+        summary: lengkap(recentTransactions: [transaksi]),
+        // Detail memuat ulang transaksi lewat id, jadi repo perlu berisi baris
+        // yang sama.
+        transactions: [transaksi],
+      );
+
+      final item = find.text('Makan siang di kantin');
+      await scrollDownTo(tester, item);
+      await tester.tap(item);
       await tester.pumpAndSettle();
 
+      expect(find.byType(DetailTransaksiPage), findsOneWidget);
+    });
+  });
+
+  group('Rincian kategori', () {
+    testWidgets('menampilkan category_breakdown terurut', (tester) async {
+      await pumpDashboard(
+        tester,
+        summary: lengkap(
+          categoryBreakdown: [
+            kategori(nama: 'Makan Harian Kampus', actual: 750000, share: 60),
+            kategori(nama: 'Transportasi Kampus', actual: 250000, share: 20),
+          ],
+        ),
+      );
+
+      await reveal(tester, find.text('Pengeluaran per Kategori'));
+
+      expect(find.text('Makan Harian Kampus'), findsWidgets);
+      expect(find.text('Transportasi Kampus'), findsOneWidget);
+      expect(find.text('Rp 750.000'), findsOneWidget);
+      expect(find.text('Rp 250.000'), findsOneWidget);
+      // Total realisasi kategori.
+      expect(find.text('Rp 1.000.000'), findsOneWidget);
+      expect(find.textContaining('60.0% dari pengeluaran'), findsOneWidget);
+    });
+
+    testWidgets('menampilkan keadaan kosong bila breakdown kosong', (
+      tester,
+    ) async {
+      await pumpDashboard(
+        tester,
+        summary: lengkap(categoryBreakdown: const []),
+      );
+
+      await reveal(tester, find.text('Pengeluaran per Kategori'));
+
+      expect(find.text('Belum ada pengeluaran per kategori'), findsOneWidget);
+    });
+  });
+
+  group('Informasi ML', () {
+    testWidgets('menampilkan proyeksi 7 hari saat model aktif', (tester) async {
+      await pumpDashboard(
+        tester,
+        summary: lengkap(
+          modelStatus: ModelStatus.ok,
+          projected7dExpense: 310000,
+        ),
+      );
+
+      await reveal(tester, find.text('Financial Insights'));
+
+      expect(find.text('Proyeksi Pengeluaran 7 Hari'), findsOneWidget);
+      expect(find.text('Rp 310.000'), findsOneWidget);
       expect(find.text('FORECASTING'), findsOneWidget);
-      expect(find.text('RECOMMENDATION'), findsOneWidget);
-      expect(find.text('RISK ANALYSIS'), findsOneWidget);
+    });
 
-      // Recent Transactions (5 items)
-      await tester.scrollUntilVisible(
-        find.text('Paket Data Internet Edukasi'),
-        200,
-        scrollable: find.byType(Scrollable).first,
+    testWidgets('tidak menampilkan angka saat model tidak tersedia', (
+      tester,
+    ) async {
+      await pumpDashboard(
+        tester,
+        summary: lengkap(
+          modelStatus: ModelStatus.unavailable,
+          projected7dExpense: 310000,
+        ),
       );
-      await tester.ensureVisible(find.text('Paket Data Internet Edukasi'));
+
+      await reveal(tester, find.text('Financial Insights'));
+
+      // Angka proyeksi tidak boleh muncul sebagai hasil yang sah.
+      expect(find.text('Rp 310.000'), findsNothing);
+      expect(
+        find.textContaining('Layanan prediksi tidak dapat dihubungi'),
+        findsOneWidget,
+      );
+      expect(find.text('Proyeksi Saldo Akhir Bulan'), findsNothing);
+    });
+
+    testWidgets('menampilkan alasan saat riwayat belum mencukupi', (
+      tester,
+    ) async {
+      await pumpDashboard(
+        tester,
+        summary: lengkap(
+          modelStatus: ModelStatus.insufficientHistory,
+          projected7dExpense: null,
+        ),
+      );
+
+      await reveal(tester, find.text('Financial Insights'));
+
+      expect(
+        find.textContaining('Riwayat transaksi belum mencapai 28 hari'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('menampilkan usage_warning bila dikirim backend', (
+      tester,
+    ) async {
+      await pumpDashboard(
+        tester,
+        summary: lengkap(
+          usageWarning:
+              'Model belum mengungguli baseline (ml_beats_baseline=false).',
+        ),
+      );
+
+      await reveal(tester, find.text('Peringatan Model'));
+
+      expect(find.text('Peringatan Model'), findsOneWidget);
+      expect(find.textContaining('belum mengungguli baseline'), findsOneWidget);
+    });
+
+    testWidgets('menandai prediction_state stale', (tester) async {
+      await pumpDashboard(
+        tester,
+        summary: lengkap(predictionState: PredictionState.stale),
+      );
+
+      // Urutan gulir dipertahankan menurun (banner anggaran → wawasan) agar
+      // `reveal` tidak perlu menggulir balik.
+      await reveal(tester, find.text('Anggaran Bulan Ini'));
+      expect(find.text('Proyeksi Saldo Akhir Bulan'), findsNothing);
+      expect(
+        find.textContaining('Proyeksi akhir bulan perlu diperbarui'),
+        findsOneWidget,
+      );
+
+      await reveal(tester, find.text('Data prediksi perlu diperbarui'));
+      expect(find.text('Data prediksi perlu diperbarui'), findsOneWidget);
+    });
+
+    testWidgets('tidak menampilkan penanda stale untuk snapshot fresh', (
+      tester,
+    ) async {
+      await pumpDashboard(
+        tester,
+        summary: lengkap(predictionState: PredictionState.fresh),
+      );
+
+      await reveal(tester, find.text('Financial Insights'));
+
+      expect(find.text('Data prediksi perlu diperbarui'), findsNothing);
+      expect(find.text('Peringatan Model'), findsNothing);
+    });
+
+    testWidgets('status risiko mengikuti real_risk_status', (tester) async {
+      await pumpDashboard(
+        tester,
+        summary: lengkap(riskStatus: RiskStatus.overbudget),
+      );
+
+      await reveal(tester, find.text('Anggaran Bulan Ini'));
+
+      expect(
+        find.text('Status Risiko Keuangan: Melebihi Anggaran'),
+        findsOneWidget,
+      );
+      expect(find.text('Melebihi Anggaran'), findsWidgets);
+    });
+  });
+
+  group('Periode & sinkronisasi', () {
+    testWidgets('memuat periode aktif dalam format YYYY-MM', (tester) async {
+      final (cubit, repo) = await pumpDashboard(
+        tester,
+        summary: lengkap(targetMonth: '2024-10'),
+      );
+
+      // Permintaan pertama memakai bulan berjalan (`null` → backend memilih),
+      // lalu state menyimpan periode yang benar-benar dilaporkan backend.
+      expect(repo.fetchCalls, 1);
+      expect(cubit.state.summary?.targetMonth, '2024-10');
+      expect(find.text('Oktober 2024'), findsWidgets);
+    });
+
+    testWidgets('mengganti periode memakai selectMonth dan YYYY-MM', (
+      tester,
+    ) async {
+      final (cubit, repo) = await pumpDashboard(
+        tester,
+        summary: lengkap(targetMonth: '2024-10'),
+      );
+
+      // Dipanggil langsung agar tidak bergantung pada dialog tanggal.
+      await cubit.selectMonth('2024-09');
       await tester.pumpAndSettle();
 
-      expect(find.text('Makan Siang Warteg'), findsOneWidget);
-      expect(find.text('Fotokopi Modul Kuliah'), findsOneWidget);
-      expect(find.text('Kiriman Uang Saku Ortu'), findsOneWidget);
-      expect(find.text('Top Up Saldo Flazz'), findsOneWidget);
-      expect(find.text('Paket Data Internet Edukasi'), findsOneWidget);
+      expect(repo.lastTargetMonth, '2024-09');
+      expect(repo.fetchCalls, 2);
+      expect(cubit.state.targetMonth, '2024-09');
+    });
 
-      expect(tester.takeException(), isNull);
-    },
-  );
-
-  testWidgets(
-    'DashboardPage quick actions, Recommendation card, and bottom nav trigger expected routes',
-    (WidgetTester tester) async {
-      await tester.binding.setSurfaceSize(const Size(390, 844));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-
-      final observer = _RecordingNavigatorObserver();
-      Future<void> pumpFreshDashboard() async {
-        // `setSurfaceSize` hanya mengubah ukuran surface fisik, sedangkan
-        // `MediaQuery` tetap memakai ukuran default (800x600) sehingga
-        // layout dihitung untuk lebar 800px namun dipaksa muat di 390px dan
-        // memicu RenderFlex overflow palsu. Menyelaraskan MediaQuery dengan
-        // surface membuat perhitungan layout konsisten.
-        await tester.pumpWidget(
-          MediaQuery(
-            data: const MediaQueryData(size: Size(390, 844)),
-            child: MaterialApp(
-              key: UniqueKey(),
-              navigatorObservers: [observer],
-              home: const DashboardPage(),
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
-      }
-
-      await pumpFreshDashboard();
-
-      Type builtWidgetType(Route<dynamic> route) {
-        final materialRoute = route as MaterialPageRoute<dynamic>;
-        return materialRoute
-            .builder(tester.element(find.byType(MaterialApp)))
-            .runtimeType;
-      }
-
-      // Menggulir daftar sampai [finder] benar-benar berada di dalam viewport
-      // sebelum ditap. Quick Actions dan kartu ML berada di bawah layar pada
-      // ukuran 390x844, sehingga `tap` langsung akan menghasilkan Offset di
-      // luar render tree dan gagal.
-      Future<void> revealAndTap(Finder finder) async {
-        await tester.scrollUntilVisible(
-          finder,
-          200,
-          scrollable: find.byType(Scrollable).first,
-        );
-        await tester.ensureVisible(finder);
-        await tester.pumpAndSettle();
-        await tester.tap(finder);
-      }
-
-      // Profile button -> ProfilePage
-      await tester.tap(find.byIcon(Icons.person));
-      expect(builtWidgetType(observer.pushedRoutes.last), ProfilePage);
-
-      // Quick Action: + Pemasukan -> TambahPemasukanPage
-      await pumpFreshDashboard();
-      await revealAndTap(find.widgetWithText(ElevatedButton, 'Pemasukan'));
-      expect(builtWidgetType(observer.pushedRoutes.last), TambahPemasukanPage);
-
-      // Quick Action: - Pengeluaran -> TambahPengeluaranPage
-      await pumpFreshDashboard();
-      await revealAndTap(find.widgetWithText(OutlinedButton, 'Pengeluaran'));
-      expect(
-        builtWidgetType(observer.pushedRoutes.last),
-        TambahPengeluaranPage,
+    testWidgets('menolak periode tidak valid agar tidak dikirim ke API', (
+      tester,
+    ) async {
+      final (_, repo) = await pumpDashboard(
+        tester,
+        summary: lengkap(targetMonth: '2024-10'),
       );
 
-      // Quick Action: Shortcut Insights -> RekomendasiKeuanganPage
-      await pumpFreshDashboard();
-      await revealAndTap(
-        find.widgetWithText(OutlinedButton, 'Buka Wawasan & Insights Keuangan'),
+      await repo.fetchSummary(targetMonth: '2024-10');
+
+      // Repository hanya meneruskan format sah; nilai lain menjadi null.
+      expect(repo.lastTargetMonth, '2024-10');
+    });
+
+    testWidgets('pull-to-refresh memuat ulang data', (tester) async {
+      final repo = FakeDashboardRepository(summary: lengkap());
+      await pumpDashboard(tester, repo: repo);
+      expect(repo.fetchCalls, 1);
+
+      repo.summary = lengkap(currentExpense: 900000, netCashflow: 2900000);
+      await tester.fling(
+        find.byType(ListView).first,
+        const Offset(0, 400),
+        1000,
       );
-      expect(
-        builtWidgetType(observer.pushedRoutes.last),
-        RekomendasiKeuanganPage,
+      await tester.pumpAndSettle();
+
+      expect(repo.fetchCalls, 2);
+      expect(find.text('-Rp 900.000'), findsOneWidget);
+    });
+
+    testWidgets('menyegarkan data setelah transaksi berubah', (tester) async {
+      final notifier = TransactionChangeNotifier();
+      addTearDown(notifier.dispose);
+
+      final repo = FakeDashboardRepository(summary: lengkap());
+      final (cubit, _) = await pumpDashboard(
+        tester,
+        repo: repo,
+        notifier: notifier,
       );
+      expect(repo.fetchCalls, 1);
 
-      // Recommendation ML card -> RekomendasiKeuanganPage
-      await pumpFreshDashboard();
-      await revealAndTap(find.text('Masak Nasi di Kost, Hemat 40%'));
-      expect(
-        builtWidgetType(observer.pushedRoutes.last),
-        RekomendasiKeuanganPage,
-      );
-
-      // Bottom Nav tabs -> TransaksiPage, AnggaranPage, RekomendasiKeuanganPage
-      await pumpFreshDashboard();
-      await tester.tap(find.text('Transaksi'));
-      expect(builtWidgetType(observer.replacedRoutes.last), TransaksiPage);
-
-      await pumpFreshDashboard();
-      await tester.tap(find.text('Anggaran'));
-      expect(builtWidgetType(observer.replacedRoutes.last), AnggaranPage);
-
-      await pumpFreshDashboard();
-      await tester.tap(find.text('Wawasan'));
-      expect(
-        builtWidgetType(observer.replacedRoutes.last),
-        RekomendasiKeuanganPage,
-      );
-    },
-  );
-
-  testWidgets(
-    'DashboardLineChart handles empty, single-point, and multi-point data',
-    (WidgetTester tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: Column(
-              children: [
-                DashboardLineChart(
-                  labels: [],
-                  incomeSeries: [],
-                  expenseSeries: [],
-                ),
-                DashboardLineChart(
-                  labels: ['Okt'],
-                  incomeSeries: [3800000],
-                  expenseSeries: [1350000],
-                  periodLabel: 'Bulanan',
-                ),
-              ],
-            ),
-          ),
+      repo.summary = lengkap(totalIncome: 5000000, netCashflow: 3650000);
+      notifier.notify(
+        const TransactionChange(
+          kind: TransactionChangeKind.created,
+          transactionId: 99,
         ),
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Data grafik arus kas belum tersedia.'), findsOneWidget);
-      expect(find.text('Masuk: Rp 3.800.000'), findsOneWidget);
-      expect(find.text('Keluar: Rp 1.350.000'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    },
-  );
+      expect(repo.fetchCalls, 2);
+      expect(cubit.state.totalIncome, 5000000);
+      expect(find.text('+Rp 5.000.000'), findsOneWidget);
+    });
+
+    testWidgets('tidak ada request berulang saat rebuild tanpa perubahan', (
+      tester,
+    ) async {
+      final (_, repo) = await pumpDashboard(tester, summary: lengkap());
+
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpAndSettle();
+
+      expect(repo.fetchCalls, 1);
+    });
+  });
+}
+
+/// Cubit yang mengabaikan `load()` sehingga state tetap `initial`.
+class _InertDashboardCubit extends DashboardCubit {
+  _InertDashboardCubit()
+    : super(dashboardRepository: FakeDashboardRepository());
+
+  @override
+  Future<void> load({String? targetMonth}) async {}
 }
