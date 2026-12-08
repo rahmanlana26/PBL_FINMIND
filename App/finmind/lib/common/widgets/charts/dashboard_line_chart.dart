@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:finmind/core/configs/theme/app_colors.dart';
 import 'package:finmind/core/utils/formatters.dart';
@@ -55,9 +56,9 @@ class _DashboardLineChartState extends State<DashboardLineChart> {
   int? _selectedIndex;
 
   int get _pointCount => math.min(
-        widget.labels.length,
-        math.min(widget.incomeSeries.length, widget.expenseSeries.length),
-      );
+    widget.labels.length,
+    math.min(widget.incomeSeries.length, widget.expenseSeries.length),
+  );
 
   @override
   void didUpdateWidget(covariant DashboardLineChart oldWidget) {
@@ -91,8 +92,7 @@ class _DashboardLineChartState extends State<DashboardLineChart> {
     }
 
     final plotWidth = math.max(1.0, chartWidth - _leftPadding - _rightPadding);
-    final clampedX =
-        (localPosition.dx - _leftPadding).clamp(0.0, plotWidth);
+    final clampedX = (localPosition.dx - _leftPadding).clamp(0.0, plotWidth);
     final ratio = clampedX / plotWidth;
     final nearestIndex = (ratio * (count - 1)).round().clamp(0, count - 1);
 
@@ -296,7 +296,10 @@ class _DashboardLineChartPainter extends CustomPainter {
     if (count == 0) return;
 
     final plotWidth = math.max(1.0, size.width - leftPadding - rightPadding);
-    final plotHeight = math.max(1.0, size.height - _topPadding - _bottomPadding);
+    final plotHeight = math.max(
+      1.0,
+      size.height - _topPadding - _bottomPadding,
+    );
     final bottomY = _topPadding + plotHeight;
 
     double maxVal = 0;
@@ -403,10 +406,7 @@ class _DashboardLineChartPainter extends CustomPainter {
         textDirection: TextDirection.ltr,
       )..layout(maxWidth: leftPadding - 6);
 
-      tp.paint(
-        canvas,
-        Offset(leftPadding - 6 - tp.width, y - (tp.height / 2)),
-      );
+      tp.paint(canvas, Offset(leftPadding - 6 - tp.width, y - (tp.height / 2)));
     }
   }
 
@@ -491,19 +491,17 @@ class _DashboardLineChartPainter extends CustomPainter {
         ..close();
 
       final fillPaint = Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            color.withValues(alpha: 0.16),
-            color.withValues(alpha: 0.0),
-          ],
-        ).createShader(Rect.fromLTRB(
-          points.first.dx,
-          topY,
-          points.last.dx,
-          bottomY,
-        ));
+        ..shader =
+            LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                color.withValues(alpha: 0.16),
+                color.withValues(alpha: 0.0),
+              ],
+            ).createShader(
+              Rect.fromLTRB(points.first.dx, topY, points.last.dx, bottomY),
+            );
       canvas.drawPath(fillPath, fillPaint);
     }
 

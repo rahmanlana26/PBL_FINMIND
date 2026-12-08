@@ -1,4 +1,5 @@
 import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:finmind/common/widgets/button/basic_app_button.dart';
 import 'package:finmind/common/widgets/cards/metric_card.dart';
@@ -8,6 +9,7 @@ import 'package:finmind/common/widgets/scaffold_with_navbar.dart';
 import 'package:finmind/core/configs/app_constants.dart';
 import 'package:finmind/core/configs/theme/app_colors.dart';
 import 'package:finmind/core/utils/formatters.dart';
+
 import 'login_page.dart';
 import 'ui_preview_page.dart';
 
@@ -272,7 +274,11 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
               ),
             ),
-            const Icon(Icons.chevron_right, color: AppColors.textMuted, size: 18),
+            const Icon(
+              Icons.chevron_right,
+              color: AppColors.textMuted,
+              size: 18,
+            ),
           ],
         ),
       ),

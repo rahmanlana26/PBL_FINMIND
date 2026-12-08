@@ -116,7 +116,10 @@ class _UiPreviewPageState extends State<UiPreviewPage> {
                   const Divider(height: 16),
                   _formatterRow(
                     'formatTanggal (lengkap)',
-                    formatTanggal(DateTime(2024, 10, 23), pattern: 'd MMMM yyyy'),
+                    formatTanggal(
+                      DateTime(2024, 10, 23),
+                      pattern: 'd MMMM yyyy',
+                    ),
                   ),
                 ],
               ),
@@ -188,8 +191,15 @@ class _UiPreviewPageState extends State<UiPreviewPage> {
             spacing: 8,
             runSpacing: 8,
             children: const [
-              PillTag(label: 'Aman', variant: PillTagVariant.success, showDot: true),
-              PillTag(label: 'Prioritas Tinggi', variant: PillTagVariant.danger),
+              PillTag(
+                label: 'Aman',
+                variant: PillTagVariant.success,
+                showDot: true,
+              ),
+              PillTag(
+                label: 'Prioritas Tinggi',
+                variant: PillTagVariant.danger,
+              ),
               PillTag(label: 'Rekomendasi Hemat', variant: PillTagVariant.info),
               PillTag(label: 'Peluang Nabung', variant: PillTagVariant.primary),
               PillTag(
@@ -304,8 +314,7 @@ class _UiPreviewPageState extends State<UiPreviewPage> {
           const InsightCard(
             isHighlightedSurface: true,
             title: 'Wawasan FinMind',
-            description:
-                'Pola konsumsi didominasi kebutuhan pokok harian. Jaga batas makan siang agar cadangan darurat tetap aman.',
+            description: 'Pola konsumsi didominasi kebutuhan pokok harian. Jaga batas makan siang agar cadangan darurat tetap aman.',
             badgeLabel: 'ML COACH',
             badgeVariant: PillTagVariant.primary,
           ),
@@ -313,8 +322,7 @@ class _UiPreviewPageState extends State<UiPreviewPage> {
           InsightCard(
             title: 'Optimalkan Belanja Makan Siang',
             subtitle: 'Evaluasi Mingguan Pos Konsumsi',
-            description:
-                'Beban anggaran makan minggu ke-3 mencapai 77%. Terapkan batas harian untuk berhemat.',
+            description: 'Beban anggaran makan minggu ke-3 mencapai 77%. Terapkan batas harian untuk berhemat.',
             badgeLabel: 'Prioritas Tinggi',
             badgeVariant: PillTagVariant.danger,
             highlightText: 'Hemat Rp 120.000/mgg',
@@ -374,10 +382,7 @@ class _UiPreviewPageState extends State<UiPreviewPage> {
           Container(
             width: 14,
             height: 14,
-            decoration: BoxDecoration(
-              color: color,
-              shape: BoxShape.circle,
-            ),
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
           const SizedBox(width: 6),
           Text(

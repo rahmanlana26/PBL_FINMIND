@@ -6,10 +6,7 @@ import 'package:finmind/presentation/forecasting/data/forecast_dummy.dart';
 
 /// Grafik garis perbandingan pengeluaran aktual dan prediksi 7 hari berbasis `fl_chart`.
 class ForecastLineChart extends StatelessWidget {
-  const ForecastLineChart({
-    super.key,
-    required this.items,
-  });
+  const ForecastLineChart({super.key, required this.items});
 
   final List<DailyForecastItem> items;
 
@@ -77,10 +74,8 @@ class ForecastLineChart extends StatelessWidget {
                 show: true,
                 drawVerticalLine: false,
                 horizontalInterval: chartMaxY / 4,
-                getDrawingHorizontalLine: (value) => const FlLine(
-                  color: AppColors.divider,
-                  strokeWidth: 1,
-                ),
+                getDrawingHorizontalLine: (value) =>
+                    const FlLine(color: AppColors.divider, strokeWidth: 1),
               ),
               borderData: FlBorderData(show: false),
               titlesData: FlTitlesData(
@@ -172,11 +167,11 @@ class ForecastLineChart extends StatelessWidget {
                     show: true,
                     getDotPainter: (spot, percent, bar, index) =>
                         FlDotCirclePainter(
-                      radius: 3.5,
-                      color: AppColors.primary,
-                      strokeWidth: 1.5,
-                      strokeColor: AppColors.surface,
-                    ),
+                          radius: 3.5,
+                          color: AppColors.primary,
+                          strokeWidth: 1.5,
+                          strokeColor: AppColors.surface,
+                        ),
                   ),
                   belowBarData: BarAreaData(
                     show: true,
@@ -193,11 +188,11 @@ class ForecastLineChart extends StatelessWidget {
                       show: true,
                       getDotPainter: (spot, percent, bar, index) =>
                           FlDotCirclePainter(
-                        radius: 4,
-                        color: AppColors.success,
-                        strokeWidth: 1.5,
-                        strokeColor: AppColors.surface,
-                      ),
+                            radius: 4,
+                            color: AppColors.success,
+                            strokeWidth: 1.5,
+                            strokeColor: AppColors.surface,
+                          ),
                     ),
                   ),
               ],

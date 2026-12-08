@@ -9,6 +9,7 @@ import 'package:finmind/core/configs/app_constants.dart';
 import 'package:finmind/core/configs/theme/app_colors.dart';
 import 'package:finmind/core/utils/formatters.dart';
 import 'package:finmind/presentation/forecasting/pages/expense_forecasting_page.dart';
+
 import 'rekomendasi_keuangan_page.dart';
 import 'tambah_pemasukan_page.dart';
 import 'tambah_pengeluaran_page.dart';
@@ -159,19 +160,20 @@ abstract final class DashboardDummyData {
     greetingSubtitle: 'Pantau arus kas kuliahmu hari ini.',
   );
 
-  static const DashboardFinancialSummary financialSummary =
-      DashboardFinancialSummary(
+  static const DashboardFinancialSummary
+  financialSummary = DashboardFinancialSummary(
     availableBalance: 2450000,
     totalIncome: 3800000,
     totalExpense: 1350000,
-    periodLabel: 'Periode 1–31 ${AppConstants.currentMonthPeriodLabel} • ${AppConstants.defaultSemesterBadge}',
+    periodLabel:
+        'Periode 1–31 ${AppConstants.currentMonthPeriodLabel} • ${AppConstants.defaultSemesterBadge}',
     countdownTitle: '18 Hari Menuju Kiriman',
     countdownSubtitle: 'Estimasi tiba 16 Nov',
     dailyLimitLabel: 'Rp 45.000/hari',
   );
 
   static const Map<DashboardPeriod, SpendingOverviewPeriodData>
-      spendingOverviewByPeriod = {
+  spendingOverviewByPeriod = {
     DashboardPeriod.mingguan: SpendingOverviewPeriodData(
       period: DashboardPeriod.mingguan,
       tabLabel: 'Mingguan',
@@ -202,10 +204,8 @@ abstract final class DashboardDummyData {
       badgeLabel: 'FORECASTING',
       title: 'Prediksi Pengeluaran 7 Hari',
       metricHighlight: 'Rp 310.000',
-      description:
-          'Estimasi belanja 7 hari ke depan sekitar Rp 44.300/hari, masih di bawah batas harian.',
-      detailSummary:
-          'Model Forecasting menganalisis pola konsumsi 3 minggu terakhir dan memproyeksikan total pengeluaran 7 hari ke depan tetap terkendali.',
+      description: 'Estimasi belanja 7 hari ke depan sekitar Rp 44.300/hari, masih di bawah batas harian.',
+      detailSummary: 'Model Forecasting menganalisis pola konsumsi 3 minggu terakhir dan memproyeksikan total pengeluaran 7 hari ke depan tetap terkendali.',
       detailBullets: [
         'Proyeksi rata-rata harian: Rp 44.285/hari (batas Rp 45.000/hari)',
         'Estimasi pos Makanan & Minuman: Rp 175.000',
@@ -220,10 +220,8 @@ abstract final class DashboardDummyData {
       badgeLabel: 'RECOMMENDATION',
       title: 'Masak Nasi di Kost, Hemat 40%',
       metricHighlight: 'Hemat Rp 120rb/mg',
-      description:
-          'Rekomendasi terbaru: optimalkan pos makan siang dan alokasikan ke tabungan darurat.',
-      detailSummary:
-          'Tersambung langsung dengan halaman Rekomendasi Keuangan untuk menerapkan aksi penghematan.',
+      description: 'Rekomendasi terbaru: optimalkan pos makan siang dan alokasikan ke tabungan darurat.',
+      detailSummary: 'Tersambung langsung dengan halaman Rekomendasi Keuangan untuk menerapkan aksi penghematan.',
       detailBullets: [],
       icon: Icons.lightbulb_outline_rounded,
       accentColor: AppColors.primary,
@@ -235,10 +233,8 @@ abstract final class DashboardDummyData {
       badgeLabel: 'RISK ANALYSIS',
       title: 'Tingkat Risiko Keuangan: Rendah',
       metricHighlight: 'Skor 82/100',
-      description:
-          'Rasio pengeluaran 35,5% dari pemasukan. Ketahanan saldo semester dalam kondisi sehat.',
-      detailSummary:
-          'Risk Analysis menilai kestabilan arus kas mahasiswa berdasarkan rasio belanja terhadap pemasukan dan cadangan dana harian.',
+      description: 'Rasio pengeluaran 35,5% dari pemasukan. Ketahanan saldo semester dalam kondisi sehat.',
+      detailSummary: 'Risk Analysis menilai kestabilan arus kas mahasiswa berdasarkan rasio belanja terhadap pemasukan dan cadangan dana harian.',
       detailBullets: [
         'Skor kesehatan finansial: 82/100 (Sehat & Terkendali)',
         'Rasio pengeluaran bulan berjalan: 35,5% dari total pemasukan',
@@ -330,9 +326,7 @@ class _DashboardPageState extends State<DashboardPage> {
   void _openInsightsPage() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => const RekomendasiKeuanganPage(),
-      ),
+      MaterialPageRoute(builder: (context) => const RekomendasiKeuanganPage()),
     );
   }
 
@@ -1143,12 +1137,15 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Widget _buildSpendingOverviewCard(SpendingOverviewPeriodData overview) {
-    final trendColor =
-        overview.isExpenseImproved ? const Color(0xFF059669) : const Color(0xFFEF4444);
-    final trendBg =
-        overview.isExpenseImproved ? const Color(0xFFECFDF5) : const Color(0xFFFEF2F2);
-    final trendIcon =
-        overview.isExpenseImproved ? Icons.trending_down_rounded : Icons.trending_up_rounded;
+    final trendColor = overview.isExpenseImproved
+        ? const Color(0xFF059669)
+        : const Color(0xFFEF4444);
+    final trendBg = overview.isExpenseImproved
+        ? const Color(0xFFECFDF5)
+        : const Color(0xFFFEF2F2);
+    final trendIcon = overview.isExpenseImproved
+        ? Icons.trending_down_rounded
+        : Icons.trending_up_rounded;
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -1413,7 +1410,9 @@ class _DashboardPageState extends State<DashboardPage> {
               onPressed: () {
                 Navigator.pushReplacement(
                   context,
-                  MaterialPageRoute(builder: (context) => const TransaksiPage()),
+                  MaterialPageRoute(
+                    builder: (context) => const TransaksiPage(),
+                  ),
                 );
               },
               style: TextButton.styleFrom(
@@ -1447,8 +1446,9 @@ class _DashboardPageState extends State<DashboardPage> {
       tx.isIncome ? tx.amount : -tx.amount,
       showPlusSign: tx.isIncome,
     );
-    final amountColor =
-        tx.isIncome ? AppColors.stepIndicator : AppColors.darkNavy;
+    final amountColor = tx.isIncome
+        ? AppColors.stepIndicator
+        : AppColors.darkNavy;
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -1492,10 +1492,7 @@ class _DashboardPageState extends State<DashboardPage> {
                   runSpacing: 4,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    PillTag.fromCategory(
-                      tx.categoryItem,
-                      fontSize: 9.5,
-                    ),
+                    PillTag.fromCategory(tx.categoryItem, fontSize: 9.5),
                     Text(
                       tx.dateLabel,
                       maxLines: 1,

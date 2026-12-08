@@ -54,7 +54,10 @@ String formatTanggal(
     formatted = DateFormat(pattern, 'id_ID').format(date);
   } catch (_) {
     // Fallback aman apabila locale intl belum selesai diinisialisasi di unit test.
-    formatted = _fallbackIndonesianDate(date, longMonth: pattern.contains('MMMM'));
+    formatted = _fallbackIndonesianDate(
+      date,
+      longMonth: pattern.contains('MMMM'),
+    );
   }
 
   if (prefixToday) {
@@ -97,8 +100,9 @@ String _fallbackIndonesianDate(DateTime date, {required bool longMonth}) {
     'November',
     'Desember',
   ];
-  final monthName =
-      longMonth ? longMonths[date.month - 1] : shortMonths[date.month - 1];
+  final monthName = longMonth
+      ? longMonths[date.month - 1]
+      : shortMonths[date.month - 1];
   return '${date.day} $monthName ${date.year}';
 }
 
@@ -113,18 +117,16 @@ class Formatters {
     bool withPrefix = true,
     bool showPlusSign = false,
     bool showMinusSign = true,
-  }) =>
-      formatRupiah(
-        amount,
-        withPrefix: withPrefix,
-        showPlusSign: showPlusSign,
-        showMinusSign: showMinusSign,
-      );
+  }) => formatRupiah(
+    amount,
+    withPrefix: withPrefix,
+    showPlusSign: showPlusSign,
+    showMinusSign: showMinusSign,
+  );
 
   static String tanggal(
     DateTime date, {
     String pattern = 'd MMM yyyy',
     bool prefixToday = false,
-  }) =>
-      formatTanggal(date, pattern: pattern, prefixToday: prefixToday);
+  }) => formatTanggal(date, pattern: pattern, prefixToday: prefixToday);
 }

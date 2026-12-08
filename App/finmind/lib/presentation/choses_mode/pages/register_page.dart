@@ -3,6 +3,7 @@ import 'package:finmind/common/widgets/button/basic_app_button.dart';
 import 'package:finmind/common/widgets/finmind_app_bar.dart';
 import 'package:finmind/core/configs/app_constants.dart';
 import 'package:finmind/core/configs/theme/app_colors.dart';
+
 import 'login_page.dart';
 
 class RegisterPage extends StatefulWidget {
@@ -40,7 +41,6 @@ class _RegisterPageState extends State<RegisterPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-
               const Text(
                 '• LANGKAH AWAL FINANSIAL',
                 style: TextStyle(
@@ -62,10 +62,7 @@ class _RegisterPageState extends State<RegisterPage> {
               const SizedBox(height: 4),
               const Text(
                 'Buat akun untuk mulai mengatur keuangan',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Color(0xFF64748B),
-                ),
+                style: TextStyle(fontSize: 14, color: Color(0xFF64748B)),
               ),
               const SizedBox(height: 20),
 
@@ -74,10 +71,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(24),
-                  border: Border.all(
-                    color: const Color(0xFFE2E8F0),
-                    width: 1,
-                  ),
+                  border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withValues(alpha: 0.06),
@@ -89,72 +83,136 @@ class _RegisterPageState extends State<RegisterPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Nama Lengkap', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF1D3557))),
+                    const Text(
+                      'Nama Lengkap',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF1D3557),
+                      ),
+                    ),
                     const SizedBox(height: 8),
                     TextField(
                       decoration: InputDecoration(
                         hintText: 'Isi sesuai identitasmu',
                         hintStyle: const TextStyle(color: Color(0xFF94A3B8)),
-                        prefixIcon: const Icon(Icons.badge_outlined, color: Color(0xFF64748B)),
+                        prefixIcon: const Icon(
+                          Icons.badge_outlined,
+                          color: Color(0xFF64748B),
+                        ),
                         filled: true,
                         fillColor: const Color(0xFFF1F5F9),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-                        contentPadding: const EdgeInsets.symmetric(vertical: 16),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide.none,
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: 16,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 16),
 
-                    const Text('No. Telepon', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF1D3557))),
+                    const Text(
+                      'No. Telepon',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF1D3557),
+                      ),
+                    ),
                     const SizedBox(height: 8),
                     TextField(
                       keyboardType: TextInputType.phone,
                       decoration: InputDecoration(
                         hintText: 'contoh: 123456778',
                         hintStyle: const TextStyle(color: Color(0xFF94A3B8)),
-                        prefixIcon: const Icon(Icons.phone_outlined, color: Color(0xFF64748B)),
+                        prefixIcon: const Icon(
+                          Icons.phone_outlined,
+                          color: Color(0xFF64748B),
+                        ),
                         filled: true,
                         fillColor: const Color(0xFFF1F5F9),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-                        contentPadding: const EdgeInsets.symmetric(vertical: 16),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide.none,
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: 16,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 16),
 
-                    const Text('Email', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF1D3557))),
+                    const Text(
+                      'Email',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF1D3557),
+                      ),
+                    ),
                     const SizedBox(height: 8),
                     TextField(
                       keyboardType: TextInputType.emailAddress,
                       decoration: InputDecoration(
                         hintText: 'nama@gmail.com',
                         hintStyle: const TextStyle(color: Color(0xFF94A3B8)),
-                        prefixIcon: const Icon(Icons.alternate_email, color: Color(0xFF64748B)),
+                        prefixIcon: const Icon(
+                          Icons.alternate_email,
+                          color: Color(0xFF64748B),
+                        ),
                         filled: true,
                         fillColor: const Color(0xFFF1F5F9),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-                        contentPadding: const EdgeInsets.symmetric(vertical: 16),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide.none,
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: 16,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 16),
 
-                    const Text('Kata Sandi', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF1D3557))),
+                    const Text(
+                      'Kata Sandi',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF1D3557),
+                      ),
+                    ),
                     const SizedBox(height: 8),
                     TextField(
                       obscureText: _obscurePassword,
                       decoration: InputDecoration(
                         hintText: 'Minimal 8 karakter',
                         hintStyle: const TextStyle(color: Color(0xFF94A3B8)),
-                        prefixIcon: const Icon(Icons.lock_outline, color: Color(0xFF64748B)),
+                        prefixIcon: const Icon(
+                          Icons.lock_outline,
+                          color: Color(0xFF64748B),
+                        ),
                         suffixIcon: IconButton(
                           icon: Icon(
-                            _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                            _obscurePassword
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
                             color: const Color(0xFF64748B),
                           ),
-                          onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                          onPressed: () => setState(
+                            () => _obscurePassword = !_obscurePassword,
+                          ),
                         ),
                         filled: true,
                         fillColor: const Color(0xFFF1F5F9),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-                        contentPadding: const EdgeInsets.symmetric(vertical: 16),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide.none,
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: 16,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -167,16 +225,23 @@ class _RegisterPageState extends State<RegisterPage> {
                           width: 24,
                           child: Checkbox(
                             value: _isChecked,
-                            onChanged: (value) => setState(() => _isChecked = value ?? false),
+                            onChanged: (value) =>
+                                setState(() => _isChecked = value ?? false),
                             activeColor: const Color(0xFF2C4A6F),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(4),
+                            ),
                           ),
                         ),
                         const SizedBox(width: 8),
                         const Expanded(
                           child: Text(
                             'Dengan mendaftar, kamu menyetujui Ketentuan & Kebijakan Privasi FinMind.',
-                            style: TextStyle(fontSize: 12, color: Color(0xFF64748B), height: 1.4),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF64748B),
+                              height: 1.4,
+                            ),
                           ),
                         ),
                       ],

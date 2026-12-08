@@ -24,10 +24,10 @@ class StateView extends StatelessWidget {
     this.title,
     this.message = 'Memuat data...',
     this.compact = false,
-  })  : type = StateViewType.loading,
-        icon = null,
-        actionLabel = null,
-        onAction = null;
+  }) : type = StateViewType.loading,
+       icon = null,
+       actionLabel = null,
+       onAction = null;
 
   /// Tampilan status ketika daftar atau data kosong.
   const StateView.empty({
@@ -49,8 +49,8 @@ class StateView extends StatelessWidget {
     this.actionLabel = 'Coba Lagi',
     VoidCallback? onRetry,
     this.compact = false,
-  })  : type = StateViewType.error,
-        onAction = onRetry;
+  }) : type = StateViewType.error,
+       onAction = onRetry;
 
   /// Tampilan status informatif ketika data belum tersedia untuk periode/filter aktif.
   const StateView.info({
@@ -75,25 +75,25 @@ class StateView extends StatelessWidget {
   Widget build(BuildContext context) {
     final (accentColor, bgColor, defaultIcon) = switch (type) {
       StateViewType.loading => (
-          AppColors.primary,
-          AppColors.lightBlueBackground,
-          Icons.hourglass_empty_rounded,
-        ),
+        AppColors.primary,
+        AppColors.lightBlueBackground,
+        Icons.hourglass_empty_rounded,
+      ),
       StateViewType.empty => (
-          AppColors.textSecondary,
-          AppColors.surfaceSecondary,
-          Icons.inbox_outlined,
-        ),
+        AppColors.textSecondary,
+        AppColors.surfaceSecondary,
+        Icons.inbox_outlined,
+      ),
       StateViewType.error => (
-          AppColors.danger,
-          AppColors.dangerLight,
-          Icons.error_outline_rounded,
-        ),
+        AppColors.danger,
+        AppColors.dangerLight,
+        Icons.error_outline_rounded,
+      ),
       StateViewType.info => (
-          AppColors.info,
-          AppColors.lightBlueBackground,
-          Icons.info_outline_rounded,
-        ),
+        AppColors.info,
+        AppColors.lightBlueBackground,
+        Icons.info_outline_rounded,
+      ),
     };
 
     final padding = compact
@@ -124,10 +124,7 @@ class StateView extends StatelessWidget {
           else
             Container(
               padding: EdgeInsets.all(compact ? 10 : 14),
-              decoration: BoxDecoration(
-                color: bgColor,
-                shape: BoxShape.circle,
-              ),
+              decoration: BoxDecoration(color: bgColor, shape: BoxShape.circle),
               child: Icon(
                 icon ?? defaultIcon,
                 color: accentColor,
@@ -158,7 +155,9 @@ class StateView extends StatelessWidget {
               ),
             ),
           ],
-          if (onAction != null && actionLabel != null && actionLabel!.isNotEmpty) ...[
+          if (onAction != null &&
+              actionLabel != null &&
+              actionLabel!.isNotEmpty) ...[
             SizedBox(height: compact ? 12 : 16),
             BasicAppButton(
               onPressed: onAction,
@@ -166,8 +165,9 @@ class StateView extends StatelessWidget {
               width: compact ? 140 : 180,
               height: compact ? 40 : 44,
               isOutlined: type != StateViewType.error,
-              backgroundColor:
-                  type == StateViewType.error ? AppColors.primary : null,
+              backgroundColor: type == StateViewType.error
+                  ? AppColors.primary
+                  : null,
               textStyle: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.bold,

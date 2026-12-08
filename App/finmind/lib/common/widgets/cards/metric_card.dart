@@ -93,7 +93,9 @@ class MetricCard extends StatelessWidget {
                     Container(
                       padding: EdgeInsets.all(compact ? 6.5 : 9),
                       decoration: BoxDecoration(
-                        color: iconBackgroundColor ?? AppColors.lightBlueBackground,
+                        color:
+                            iconBackgroundColor ??
+                            AppColors.lightBlueBackground,
                         borderRadius: BorderRadius.circular(compact ? 10 : 12),
                       ),
                       child: Icon(
@@ -155,7 +157,10 @@ class MetricCard extends StatelessWidget {
                   variant: deltaVariant,
                   icon: deltaIcon,
                   fontSize: 10,
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                 ),
               ],
               if (subtitle != null && subtitle!.isNotEmpty) ...[
@@ -170,10 +175,7 @@ class MetricCard extends StatelessWidget {
                   ),
                 ),
               ],
-              if (footer != null) ...[
-                const SizedBox(height: 12),
-                footer!,
-              ],
+              if (footer != null) ...[const SizedBox(height: 12), footer!],
             ],
           );
         },

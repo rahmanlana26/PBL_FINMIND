@@ -1,4 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Diperlukan agar aplikasi dapat menjangkau backend FinMind
+         (ApiConfig.baseUrl, lihat lib/core/configs/api_config.dart).
+         Tanpa izin ini seluruh request gagal dengan SocketException pada
+         perangkat maupun emulator Android. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="finmind"
         android:name="${applicationName}"

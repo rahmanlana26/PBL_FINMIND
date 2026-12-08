@@ -191,10 +191,7 @@ class ExpenseForecastingPage extends StatelessWidget {
           const SizedBox(height: 4),
           const Text(
             'Perbandingan pengeluaran harian minggu ini',
-            style: TextStyle(
-              fontSize: 12,
-              color: AppColors.textSecondary,
-            ),
+            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
           ),
           const SizedBox(height: 14),
           ForecastLineChart(items: items),

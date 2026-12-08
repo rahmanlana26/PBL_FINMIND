@@ -2,8 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:finmind/common/widgets/button/basic_app_button.dart';
 import 'package:finmind/core/configs/assets/app_images.dart';
 import 'package:finmind/core/configs/theme/app_colors.dart';
+
 import 'login_page.dart';
 
+/// Layar pembuka FinMind.
+///
+/// Tampil selama `RootGate` memeriksa sesi tersimpan (`GET /api/auth/me`).
+/// Bila token masih valid, pengguna langsung masuk ke dashboard sehingga
+/// layar ini tidak sempat terlihat. Tombol "Mulai Sekarang" dipertahankan
+/// sebagai jalan pintas manual menuju [LoginPage], mis. ketika pemeriksaan
+/// sesi gagal karena jaringan.
 class SplashPage extends StatelessWidget {
   const SplashPage({super.key});
 
@@ -16,14 +24,10 @@ class SplashPage extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 24.0),
           child: Column(
             children: [
-              const Spacer(flex: 4), 
+              const Spacer(flex: 4),
               // Logo FinMind
-              Image.asset(
-                AppImages.logo,
-                width: 135,
-                height: 135,
-              ),
-              const SizedBox(height: 2), 
+              Image.asset(AppImages.logo, width: 135, height: 135),
+              const SizedBox(height: 2),
               // Judul Aplikasi
               const Text(
                 'FinMind',
@@ -66,7 +70,7 @@ class SplashPage extends StatelessWidget {
                   ),
                 ],
               ),
-              const Spacer(flex: 4), 
+              const Spacer(flex: 4),
               // Tombol "Mulai"
               BasicAppButton(
                 title: 'Mulai Sekarang',
@@ -80,7 +84,7 @@ class SplashPage extends StatelessWidget {
                   );
                 },
               ),
-              const SizedBox(height: 60), 
+              const SizedBox(height: 60),
             ],
           ),
         ),

@@ -37,6 +37,14 @@ dependencies:
   fl_chart: ^1.3.2
   intl: ^0.20.3
 
+  # ── Integrasi Backend FinMind (FastAPI) ──
+  dio: ^5.7.0                    # HTTP client untuk seluruh request /api/*
+  flutter_secure_storage: ^9.2.2  # Penyimpanan JWT (access_token) yang aman
+  shared_preferences: ^2.3.2      # Cache non-sensitif (mis. preferensi tema)
+  flutter_bloc: ^8.1.6            # Manajemen state per fitur
+  equatable: ^2.0.5               # Perbandingan state & entity
+  go_router: ^14.2.7              # Navigasi terpusat + guard autentikasi
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

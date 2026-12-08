@@ -143,11 +143,19 @@ void main() {
 
       final observer = _RecordingNavigatorObserver();
       Future<void> pumpFreshDashboard() async {
+        // `setSurfaceSize` hanya mengubah ukuran surface fisik, sedangkan
+        // `MediaQuery` tetap memakai ukuran default (800x600) sehingga
+        // layout dihitung untuk lebar 800px namun dipaksa muat di 390px dan
+        // memicu RenderFlex overflow palsu. Menyelaraskan MediaQuery dengan
+        // surface membuat perhitungan layout konsisten.
         await tester.pumpWidget(
-          MaterialApp(
-            key: UniqueKey(),
-            navigatorObservers: [observer],
-            home: const DashboardPage(),
+          MediaQuery(
+            data: const MediaQueryData(size: Size(390, 844)),
+            child: MaterialApp(
+              key: UniqueKey(),
+              navigatorObservers: [observer],
+              home: const DashboardPage(),
+            ),
           ),
         );
         await tester.pumpAndSettle();
@@ -162,18 +170,33 @@ void main() {
             .runtimeType;
       }
 
+      // Menggulir daftar sampai [finder] benar-benar berada di dalam viewport
+      // sebelum ditap. Quick Actions dan kartu ML berada di bawah layar pada
+      // ukuran 390x844, sehingga `tap` langsung akan menghasilkan Offset di
+      // luar render tree dan gagal.
+      Future<void> revealAndTap(Finder finder) async {
+        await tester.scrollUntilVisible(
+          finder,
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.ensureVisible(finder);
+        await tester.pumpAndSettle();
+        await tester.tap(finder);
+      }
+
       // Profile button -> ProfilePage
       await tester.tap(find.byIcon(Icons.person));
       expect(builtWidgetType(observer.pushedRoutes.last), ProfilePage);
 
       // Quick Action: + Pemasukan -> TambahPemasukanPage
       await pumpFreshDashboard();
-      await tester.tap(find.widgetWithText(ElevatedButton, 'Pemasukan'));
+      await revealAndTap(find.widgetWithText(ElevatedButton, 'Pemasukan'));
       expect(builtWidgetType(observer.pushedRoutes.last), TambahPemasukanPage);
 
       // Quick Action: - Pengeluaran -> TambahPengeluaranPage
       await pumpFreshDashboard();
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Pengeluaran'));
+      await revealAndTap(find.widgetWithText(OutlinedButton, 'Pengeluaran'));
       expect(
         builtWidgetType(observer.pushedRoutes.last),
         TambahPengeluaranPage,
@@ -181,11 +204,8 @@ void main() {
 
       // Quick Action: Shortcut Insights -> RekomendasiKeuanganPage
       await pumpFreshDashboard();
-      await tester.tap(
-        find.widgetWithText(
-          OutlinedButton,
-          'Buka Wawasan & Insights Keuangan',
-        ),
+      await revealAndTap(
+        find.widgetWithText(OutlinedButton, 'Buka Wawasan & Insights Keuangan'),
       );
       expect(
         builtWidgetType(observer.pushedRoutes.last),
@@ -194,14 +214,7 @@ void main() {
 
       // Recommendation ML card -> RekomendasiKeuanganPage
       await pumpFreshDashboard();
-      await tester.scrollUntilVisible(
-        find.text('Masak Nasi di Kost, Hemat 40%'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.ensureVisible(find.text('Masak Nasi di Kost, Hemat 40%'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Masak Nasi di Kost, Hemat 40%'));
+      await revealAndTap(find.text('Masak Nasi di Kost, Hemat 40%'));
       expect(
         builtWidgetType(observer.pushedRoutes.last),
         RekomendasiKeuanganPage,
@@ -225,34 +238,36 @@ void main() {
     },
   );
 
-  testWidgets('DashboardLineChart handles empty, single-point, and multi-point data',
-      (WidgetTester tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: Column(
-            children: [
-              DashboardLineChart(
-                labels: [],
-                incomeSeries: [],
-                expenseSeries: [],
-              ),
-              DashboardLineChart(
-                labels: ['Okt'],
-                incomeSeries: [3800000],
-                expenseSeries: [1350000],
-                periodLabel: 'Bulanan',
-              ),
-            ],
+  testWidgets(
+    'DashboardLineChart handles empty, single-point, and multi-point data',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                DashboardLineChart(
+                  labels: [],
+                  incomeSeries: [],
+                  expenseSeries: [],
+                ),
+                DashboardLineChart(
+                  labels: ['Okt'],
+                  incomeSeries: [3800000],
+                  expenseSeries: [1350000],
+                  periodLabel: 'Bulanan',
+                ),
+              ],
+            ),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('Data grafik arus kas belum tersedia.'), findsOneWidget);
-    expect(find.text('Masuk: Rp 3.800.000'), findsOneWidget);
-    expect(find.text('Keluar: Rp 1.350.000'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+      expect(find.text('Data grafik arus kas belum tersedia.'), findsOneWidget);
+      expect(find.text('Masuk: Rp 3.800.000'), findsOneWidget);
+      expect(find.text('Keluar: Rp 1.350.000'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

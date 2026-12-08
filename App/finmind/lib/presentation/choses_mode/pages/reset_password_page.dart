@@ -3,6 +3,7 @@ import 'package:finmind/common/widgets/button/basic_app_button.dart';
 import 'package:finmind/common/widgets/finmind_app_bar.dart';
 import 'package:finmind/core/configs/app_constants.dart';
 import 'package:finmind/core/configs/theme/app_colors.dart';
+
 import 'login_page.dart';
 
 class ResetPasswordPage extends StatelessWidget {
@@ -32,7 +33,6 @@ class ResetPasswordPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-
               // Ilustrasi Icon Amplop / Reset
               Stack(
                 alignment: Alignment.topRight,
@@ -96,10 +96,7 @@ class ResetPasswordPage extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(24),
-                  border: Border.all(
-                    color: const Color(0xFFE2E8F0),
-                    width: 1,
-                  ),
+                  border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withValues(alpha: 0.05),
@@ -124,23 +121,25 @@ class ResetPasswordPage extends StatelessWidget {
                       decoration: InputDecoration(
                         hintText: 'nama@gmail.com',
                         hintStyle: const TextStyle(color: Color(0xFF94A3B8)),
-                        prefixIcon: const Icon(Icons.email_outlined, color: Color(0xFF64748B)),
+                        prefixIcon: const Icon(
+                          Icons.email_outlined,
+                          color: Color(0xFF64748B),
+                        ),
                         filled: true,
                         fillColor: const Color(0xFFF1F5F9),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(14),
                           borderSide: BorderSide.none,
                         ),
-                        contentPadding: const EdgeInsets.symmetric(vertical: 16),
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: 16,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 8),
                     const Text(
                       'Gunakan email pribadi aktif Anda.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFF64748B),
-                      ),
+                      style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
                     ),
                     const SizedBox(height: 24),
                     BasicAppButton(
@@ -180,17 +179,30 @@ class ResetPasswordPage extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.info_outline, color: Color(0xFF3B82F6), size: 20),
+                    const Icon(
+                      Icons.info_outline,
+                      color: Color(0xFF3B82F6),
+                      size: 20,
+                    ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: RichText(
                         text: const TextSpan(
-                          style: TextStyle(fontSize: 13, color: Color(0xFF1E3A8A), height: 1.4),
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Color(0xFF1E3A8A),
+                            height: 1.4,
+                          ),
                           children: [
-                            TextSpan(text: 'Butuh bantuan lebih lanjut atau lupa alamat email kampus? Hubungi '),
+                            TextSpan(
+                              text: 'Butuh bantuan lebih lanjut atau lupa alamat email kampus? Hubungi ',
+                            ),
                             TextSpan(
                               text: 'Bantuan FinMind',
-                              style: TextStyle(fontWeight: FontWeight.bold, decoration: TextDecoration.underline),
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                decoration: TextDecoration.underline,
+                              ),
                             ),
                             TextSpan(text: '.'),
                           ],

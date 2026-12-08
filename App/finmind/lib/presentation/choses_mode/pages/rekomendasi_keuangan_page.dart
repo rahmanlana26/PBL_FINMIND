@@ -1,4 +1,5 @@
 import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:finmind/common/widgets/cards/insight_card.dart';
 import 'package:finmind/common/widgets/cards/metric_card.dart';
@@ -9,6 +10,7 @@ import 'package:finmind/core/configs/app_constants.dart';
 import 'package:finmind/core/configs/theme/app_colors.dart';
 import 'package:finmind/core/utils/formatters.dart';
 import 'package:finmind/presentation/forecasting/pages/expense_forecasting_page.dart';
+
 import 'pola_konsumsi_page.dart';
 
 class _RekomendasiItem {
@@ -102,8 +104,7 @@ class _RekomendasiKeuanganPageState extends State<RekomendasiKeuanganPage> {
             ),
           ),
           const TextSpan(
-            text:
-                '. Unduh materi kuliah berkapasitas besar di perpustakaan atau lab kampus.',
+            text: '. Unduh materi kuliah berkapasitas besar di perpustakaan atau lab kampus.',
           ),
         ],
       ),
@@ -129,8 +130,7 @@ class _RekomendasiKeuanganPageState extends State<RekomendasiKeuanganPage> {
             ),
           ),
           const TextSpan(
-            text:
-                ' dari sisa uang saku ke dompet darurat sebelum akhir pekan agar tidak habis impulsif.',
+            text: ' dari sisa uang saku ke dompet darurat sebelum akhir pekan agar tidak habis impulsif.',
           ),
         ],
       ),
@@ -150,10 +150,7 @@ class _RekomendasiKeuanganPageState extends State<RekomendasiKeuanganPage> {
         : 'Tindakan "${item.judul}" dibatalkan.';
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(pesan),
-        duration: const Duration(seconds: 2),
-      ),
+      SnackBar(content: Text(pesan), duration: const Duration(seconds: 2)),
     );
   }
 
@@ -195,7 +192,11 @@ class _RekomendasiKeuanganPageState extends State<RekomendasiKeuanganPage> {
             const Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Icon(Icons.auto_awesome, color: AppColors.primaryDark, size: 20),
+                Icon(
+                  Icons.auto_awesome,
+                  color: AppColors.primaryDark,
+                  size: 20,
+                ),
                 SizedBox(width: 6),
                 Expanded(
                   child: Text(
@@ -212,10 +213,7 @@ class _RekomendasiKeuanganPageState extends State<RekomendasiKeuanganPage> {
             const SizedBox(height: 4),
             const Text(
               'Saran Cerdas Terpersonalisasi (Rule-Based Engine)',
-              style: TextStyle(
-                fontSize: 12,
-                color: AppColors.textSecondary,
-              ),
+              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 16),
 
@@ -277,9 +275,7 @@ class _RekomendasiKeuanganPageState extends State<RekomendasiKeuanganPage> {
                 borderRadius: BorderRadius.circular(14),
                 onTap: () => Navigator.push(
                   context,
-                  MaterialPageRoute(
-                    builder: (_) => const PolaKonsumsiPage(),
-                  ),
+                  MaterialPageRoute(builder: (_) => const PolaKonsumsiPage()),
                 ),
                 child: Ink(
                   padding: const EdgeInsets.symmetric(

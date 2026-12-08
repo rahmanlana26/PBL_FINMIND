@@ -7,10 +7,7 @@ import 'package:finmind/presentation/forecasting/data/forecast_dummy.dart';
 
 /// Kartu item prediksi pengeluaran harian (Senin–Minggu) untuk halaman Expense Forecasting.
 class DailyForecastCard extends StatelessWidget {
-  const DailyForecastCard({
-    super.key,
-    required this.item,
-  });
+  const DailyForecastCard({super.key, required this.item});
 
   final DailyForecastItem item;
 

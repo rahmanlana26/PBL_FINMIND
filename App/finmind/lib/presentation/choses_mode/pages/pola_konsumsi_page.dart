@@ -70,11 +70,7 @@ class _PolaKonsumsiPageState extends State<PolaKonsumsiPage> {
       centroidRange: '${formatRupiah(50000)} – ${formatRupiah(120000)}',
       intensitas: '6–10x',
       intensitasBulan: 'bulan',
-      komponen: const [
-        'Buku Diktat',
-        'Paket Data Internet',
-        'Bensin Motor',
-      ],
+      komponen: const ['Buku Diktat', 'Paket Data Internet', 'Bensin Motor'],
       category: AppConstants.catKuliah,
       warna: const Color(0xFF7C3AED),
       warnaLight: const Color(0xFFEDE9FE),
@@ -86,11 +82,7 @@ class _PolaKonsumsiPageState extends State<PolaKonsumsiPage> {
       centroidRange: '> ${formatRupiah(100000)}',
       intensitas: '2–4x',
       intensitasBulan: 'bulan',
-      komponen: const [
-        'Kafe Premium',
-        'Jajan Pesan Antar',
-        'Tiket Bioskop',
-      ],
+      komponen: const ['Kafe Premium', 'Jajan Pesan Antar', 'Tiket Bioskop'],
       category: AppConstants.catHiburan,
       warna: const Color(0xFFEA580C),
       warnaLight: const Color(0xFFFFF7ED),
@@ -160,8 +152,7 @@ class _PolaKonsumsiPageState extends State<PolaKonsumsiPage> {
               badgeLabel: 'K-MEANS AI',
               badgeVariant: PillTagVariant.primary,
               title: 'Wawasan FinMind',
-              description:
-                  'Pola belanja Anda didominasi kebutuhan pokok harian (48%). Tekan frekuensi transaksi di Klaster 3 di minggu akhir sebelum ujian untuk menjaga cadangan darurat tetap aman.',
+              description: 'Pola belanja Anda didominasi kebutuhan pokok harian (48%). Tekan frekuensi transaksi di Klaster 3 di minggu akhir sebelum ujian untuk menjaga cadangan darurat tetap aman.',
               icon: Icons.lightbulb_rounded,
             ),
             const SizedBox(height: 18),
@@ -357,7 +348,10 @@ class _LegendDot extends StatelessWidget {
         const SizedBox(width: 5),
         Text(
           label,
-          style: const TextStyle(color: AppColors.textSecondary, fontSize: 10.5),
+          style: const TextStyle(
+            color: AppColors.textSecondary,
+            fontSize: 10.5,
+          ),
         ),
       ],
     );
@@ -774,7 +768,10 @@ class _KlasterCard extends StatelessWidget {
                   children: [
                     const Text(
                       'Pusat Titik (Centroid)',
-                      style: TextStyle(color: AppColors.textMuted, fontSize: 10),
+                      style: TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 10,
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -795,7 +792,10 @@ class _KlasterCard extends StatelessWidget {
                   children: [
                     const Text(
                       'Intensitas Transaksi',
-                      style: TextStyle(color: AppColors.textMuted, fontSize: 10),
+                      style: TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 10,
+                      ),
                     ),
                     const SizedBox(height: 2),
                     RichText(
@@ -840,10 +840,7 @@ class _KlasterCard extends StatelessWidget {
                 textColor: klaster.warna,
                 borderColor: klaster.warna.withValues(alpha: 0.2),
                 fontSize: 10.5,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 9,
-                  vertical: 4,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
               );
             }).toList(),
           ),

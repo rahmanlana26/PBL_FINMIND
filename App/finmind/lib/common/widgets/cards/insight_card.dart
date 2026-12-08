@@ -86,8 +86,9 @@ class InsightCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final resolvedAccent = accentColor ?? _defaultAccent(badgeVariant);
     final resolvedIconBg = iconBackgroundColor ?? _defaultIconBg(badgeVariant);
-    final cardBg =
-        isHighlightedSurface ? AppColors.lightBlueBackground : AppColors.surface;
+    final cardBg = isHighlightedSurface
+        ? AppColors.lightBlueBackground
+        : AppColors.surface;
     final cardBorder = isActionApplied
         ? AppColors.primaryLight
         : (isHighlightedSurface ? AppColors.blueBorder : AppColors.cardBorder);
@@ -141,10 +142,7 @@ class InsightCard extends StatelessWidget {
                               ),
                             ),
                           if (category != null)
-                            PillTag.fromCategory(
-                              category!,
-                              fontSize: 10,
-                            ),
+                            PillTag.fromCategory(category!, fontSize: 10),
                           if (highlightText != null)
                             Text(
                               highlightText!,
@@ -225,8 +223,8 @@ class InsightCard extends StatelessWidget {
               backgroundColor: isActionApplied
                   ? AppColors.stepIndicator
                   : (isPrimaryAction
-                      ? AppColors.primaryNavy
-                      : AppColors.lightBlueBackground),
+                        ? AppColors.primaryNavy
+                        : AppColors.lightBlueBackground),
               foregroundColor: (isPrimaryAction || isActionApplied)
                   ? AppColors.textOnPrimary
                   : AppColors.stepIndicator,

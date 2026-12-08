@@ -1,4 +1,5 @@
 import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:finmind/common/widgets/button/basic_app_button.dart';
 import 'package:finmind/common/widgets/cards/insight_card.dart';
@@ -8,6 +9,7 @@ import 'package:finmind/common/widgets/scaffold_with_navbar.dart';
 import 'package:finmind/core/configs/app_constants.dart';
 import 'package:finmind/core/configs/theme/app_colors.dart';
 import 'package:finmind/core/utils/formatters.dart';
+
 import 'rekomendasi_keuangan_page.dart';
 
 class _AnggaranItem {
@@ -237,7 +239,8 @@ class _AnggaranPageState extends State<AnggaranPage> {
                         height: 48,
                         backgroundColor: AppColors.primaryNavy,
                         onPressed: () {
-                          final double nominal = double.tryParse(
+                          final double nominal =
+                              double.tryParse(
                                 batasController.text.replaceAll('.', '').trim(),
                               ) ??
                               0;
@@ -261,8 +264,7 @@ class _AnggaranPageState extends State<AnggaranPage> {
                             } else {
                               _daftarAnggaran.add(
                                 _AnggaranItem(
-                                  id: DateTime.now()
-                                      .millisecondsSinceEpoch
+                                  id: DateTime.now().millisecondsSinceEpoch
                                       .toString(),
                                   category: selectedCategory,
                                   terpakai: 0,
@@ -377,8 +379,10 @@ class _AnggaranPageState extends State<AnggaranPage> {
 
   @override
   Widget build(BuildContext context) {
-    final double persentaseTotal =
-        (_totalTerpakai / _totalBatasAnggaran).clamp(0.0, 1.0);
+    final double persentaseTotal = (_totalTerpakai / _totalBatasAnggaran).clamp(
+      0.0,
+      1.0,
+    );
     final double sisaTotal = _totalBatasAnggaran - _totalTerpakai;
     final double horizontalPad = AppConstants.responsiveHorizontalPadding(
       MediaQuery.sizeOf(context).width,
@@ -823,7 +827,10 @@ class _AnggaranPageState extends State<AnggaranPage> {
               ),
               const SizedBox(width: 4),
               IconButton(
-                constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+                constraints: const BoxConstraints.tightFor(
+                  width: 36,
+                  height: 36,
+                ),
                 padding: EdgeInsets.zero,
                 icon: const Icon(
                   Icons.edit_note,

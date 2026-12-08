@@ -87,8 +87,8 @@ class BasicAppButton extends StatelessWidget {
     final resolvedFg = isOutlined
         ? (foregroundColor ?? AppColors.primary)
         : (foregroundColor ?? AppColors.textOnPrimary);
-    final resolvedBorder = borderColor ??
-        (isOutlined ? AppColors.primary : Colors.transparent);
+    final resolvedBorder =
+        borderColor ?? (isOutlined ? AppColors.primary : Colors.transparent);
 
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(effectiveRadius),
@@ -136,11 +136,7 @@ class BasicAppButton extends StatelessWidget {
             child: child,
           );
 
-    return SizedBox(
-      width: width,
-      height: height,
-      child: button,
-    );
+    return SizedBox(width: width, height: height, child: button);
   }
 
   Widget _buildContent(Color activeForeground) {
@@ -157,7 +153,8 @@ class BasicAppButton extends StatelessWidget {
       );
     }
 
-    final effectiveTextStyle = textStyle ??
+    final effectiveTextStyle =
+        textStyle ??
         TextStyle(
           fontSize: 15,
           fontWeight: FontWeight.bold,

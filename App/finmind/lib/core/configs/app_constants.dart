@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:finmind/core/configs/theme/app_colors.dart';
 
@@ -36,8 +37,11 @@ class CategoryItem {
     return aliases.any((alias) => _normalize(alias) == normalized);
   }
 
-  static String _normalize(String value) =>
-      value.replaceAll('\n', ' ').replaceAll(RegExp(r'\s+'), ' ').trim().toLowerCase();
+  static String _normalize(String value) => value
+      .replaceAll('\n', ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim()
+      .toLowerCase();
 }
 
 /// Konstanta terpusat aplikasi FinMind (kategori, metrik UI, dan label navigasi).
@@ -59,10 +63,7 @@ class AppConstants {
     if (screenWidth <= maxContentWidth) {
       return horizontalPadding;
     }
-    return math.max(
-      horizontalPadding,
-      (screenWidth - maxContentWidth) / 2,
-    );
+    return math.max(horizontalPadding, (screenWidth - maxContentWidth) / 2);
   }
 
   /// Label menu utama pada Bottom Navigation Bar.
@@ -158,12 +159,7 @@ class AppConstants {
     color: AppColors.accentBlue,
     backgroundColor: AppColors.lightBlueBackground,
     type: TransactionType.expense,
-    aliases: [
-      'Makanan & Minum',
-      'Makan & Minum',
-      'Makanan',
-      'Makan',
-    ],
+    aliases: ['Makanan & Minum', 'Makan & Minum', 'Makanan', 'Makan'],
   );
 
   static const CategoryItem catTransportasi = CategoryItem(
@@ -174,10 +170,7 @@ class AppConstants {
     color: AppColors.stepIndicator,
     backgroundColor: AppColors.primarySoft,
     type: TransactionType.expense,
-    aliases: [
-      'Transportasi Harian',
-      'Transportasi Kampus',
-    ],
+    aliases: ['Transportasi Harian', 'Transportasi Kampus'],
   );
 
   static const CategoryItem catKuliah = CategoryItem(
@@ -268,9 +261,9 @@ class AppConstants {
 
   /// Gabungan seluruh kategori pemasukan dan pengeluaran.
   static List<CategoryItem> get allCategories => [
-        ...incomeCategories,
-        ...expenseCategories,
-      ];
+    ...incomeCategories,
+    ...expenseCategories,
+  ];
 
   /// Mencari konfigurasi kategori berdasarkan [id] atau nama/aliasnya.
   static CategoryItem resolveCategory(

@@ -3,14 +3,7 @@ import 'package:finmind/core/configs/app_constants.dart';
 import 'package:finmind/core/configs/theme/app_colors.dart';
 
 /// Variasi warna semantik untuk [PillTag].
-enum PillTagVariant {
-  primary,
-  info,
-  success,
-  warning,
-  danger,
-  neutral,
-}
+enum PillTagVariant { primary, info, success, warning, danger, neutral }
 
 /// Komponen label kapsul reusable untuk status, risiko, kategori, atau tren angka.
 class PillTag extends StatelessWidget {
@@ -133,9 +126,9 @@ class PillTag extends StatelessWidget {
       PillTagVariant.warning => (AppColors.warningLight, AppColors.warningDark),
       PillTagVariant.danger => (AppColors.dangerLight, AppColors.dangerDark),
       PillTagVariant.neutral => (
-          AppColors.surfaceSecondary,
-          AppColors.textSecondary,
-        ),
+        AppColors.surfaceSecondary,
+        AppColors.textSecondary,
+      ),
     };
   }
 }

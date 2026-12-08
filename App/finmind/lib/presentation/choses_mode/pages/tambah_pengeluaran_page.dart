@@ -1,30 +1,60 @@
 import 'package:flutter/material.dart';
 import 'package:finmind/common/widgets/button/basic_app_button.dart';
+import 'package:finmind/common/widgets/category_picker.dart';
 import 'package:finmind/common/widgets/finmind_app_bar.dart';
 import 'package:finmind/common/widgets/pill_tag.dart';
-import 'package:finmind/core/configs/app_constants.dart';
+// `AppConstants` mendeklarasikan enum `TransactionType` sendiri (warisan UI
+// lama). Yang dipakai di sini adalah milik `api_enums.dart` agar `jenis`
+// konsisten dengan kontrak backend, jadi versi lama disembunyikan.
+import 'package:finmind/core/configs/app_constants.dart' hide TransactionType;
 import 'package:finmind/core/configs/theme/app_colors.dart';
 import 'package:finmind/core/utils/formatters.dart';
+import 'package:finmind/data/api_exception.dart';
+import 'package:finmind/data/models/api_enums.dart';
+import 'package:finmind/data/models/category.dart';
+import 'package:finmind/data/models/transaction.dart';
+import 'package:finmind/presentation/bloc/transaction/transaction_cubit.dart';
+import 'package:finmind/presentation/bloc/transaction/transaction_state.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
+/// Formulir pencatatan pengeluaran.
+///
+/// Kategori **tidak lagi** diambil dari `AppConstants`. Daftar berasal dari
+/// `GET /api/categories?jenis=pengeluaran` lewat `CategoryCubit`, sehingga nama
+/// yang tampil sama persis dengan yang tersimpan di backend. Transaksi yang
+/// disimpan mengirim `category_id` **dan** `jenis: pengeluaran`.
 class TambahPengeluaranPage extends StatefulWidget {
   const TambahPengeluaranPage({super.key});
+
+  /// Key nominal input, dipakai tes untuk mengisi nilai.
+  static const Key nominalFieldKey = Key('pengeluaran-nominal');
+
+  /// Key catatan input.
+  static const Key catatanFieldKey = Key('pengeluaran-catatan');
+
+  /// Key tombol simpan.
+  static const Key submitButtonKey = Key('pengeluaran-submit');
 
   @override
   State<TambahPengeluaranPage> createState() => _TambahPengeluaranPageState();
 }
 
 class _TambahPengeluaranPageState extends State<TambahPengeluaranPage> {
-  CategoryItem _kategoriTerpilih = AppConstants.catMakanan;
+  Category? _kategoriTerpilih;
   DateTime _tanggalTerpilih = DateTime.now();
   final TextEditingController _nominalController = TextEditingController();
-
-  late final List<CategoryItem> _daftarKategori =
-      AppConstants.expenseCategories.take(6).toList();
+  final TextEditingController _catatanController = TextEditingController();
 
   @override
   void dispose() {
     _nominalController.dispose();
+    _catatanController.dispose();
     super.dispose();
+  }
+
+  /// Memilih kategori dari respons backend.
+  void _pilihKategori(Category kategori) {
+    setState(() => _kategoriTerpilih = kategori);
   }
 
   void _tambahNominal(int tambahan) {
@@ -66,6 +96,63 @@ class _TambahPengeluaranPageState extends State<TambahPengeluaranPage> {
     );
     if (tanggalBaru != null && tanggalBaru != _tanggalTerpilih) {
       setState(() => _tanggalTerpilih = tanggalBaru);
+    }
+  }
+
+  /// Membaca nominal yang diketik; `null` bila kosong atau bukan angka > 0.
+  double? get _nominalTerisi {
+    final teksBersih = _nominalController.text.replaceAll('.', '').trim();
+    if (teksBersih.isEmpty) return null;
+    final nilai = double.tryParse(teksBersih);
+    if (nilai == null || nilai <= 0) return null;
+    return nilai;
+  }
+
+  void _tampilkanPesan(String pesan) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(pesan)));
+  }
+
+  /// Menyimpan transaksi pengeluaran.
+  ///
+  /// `category_id` wajib ada karena backend memprioritaskannya; `jenis` dikirim
+  /// sebagai `pengeluaran` agar kategori pemasukan tidak pernah terpakai di
+  /// sini.
+  Future<void> _simpan() async {
+    final kategori = _kategoriTerpilih;
+    if (kategori == null) {
+      _tampilkanPesan('Pilih kategori pengeluaran terlebih dahulu.');
+      return;
+    }
+    final nominal = _nominalTerisi;
+    if (nominal == null) {
+      _tampilkanPesan('Nominal pengeluaran harus lebih dari nol.');
+      return;
+    }
+
+    final draft = Transaction(
+      id: 0,
+      userId: 0,
+      categoryId: kategori.id,
+      kategori: kategori.nama,
+      nominal: nominal,
+      tanggal: _tanggalTerpilih,
+      jenis: TransactionType.expense,
+      catatan: _catatanController.text.trim(),
+    );
+
+    try {
+      final created = await context.read<TransactionCubit>().create(draft);
+      if (!mounted) return;
+      if (created == null) {
+        _tampilkanPesan('Gagal menyimpan pengeluaran. Silakan coba lagi.');
+        return;
+      }
+      Navigator.pop(context, true);
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      _tampilkanPesan(error.userFacingMessage);
     }
   }
 
@@ -207,6 +294,7 @@ class _TambahPengeluaranPageState extends State<TambahPengeluaranPage> {
                         ),
                         Expanded(
                           child: TextField(
+                            key: TambahPengeluaranPage.nominalFieldKey,
                             controller: _nominalController,
                             keyboardType: TextInputType.number,
                             style: const TextStyle(
@@ -248,92 +336,14 @@ class _TambahPengeluaranPageState extends State<TambahPengeluaranPage> {
               ),
               const SizedBox(height: 22),
 
-              // Kategori Belanja dari AppConstants
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Pilih Kategori Belanja',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.primaryDark,
-                    ),
-                  ),
-                  Text(
-                    '${_daftarKategori.length} Kategori',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 3,
-                  crossAxisSpacing: 10,
-                  mainAxisSpacing: 10,
-                  childAspectRatio: 0.90,
-                ),
-                itemCount: _daftarKategori.length,
-                itemBuilder: (context, index) {
-                  final kategori = _daftarKategori[index];
-                  final isSelected = _kategoriTerpilih.id == kategori.id;
-
-                  return GestureDetector(
-                    onTap: () => setState(() => _kategoriTerpilih = kategori),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? AppColors.primaryNavy
-                            : AppColors.surface,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: isSelected
-                              ? AppColors.primaryNavy
-                              : AppColors.cardBorder,
-                        ),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            kategori.icon,
-                            color: isSelected
-                                ? Colors.white
-                                : AppColors.textSecondary,
-                            size: 24,
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            kategori.name,
-                            textAlign: TextAlign.center,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              height: 1.2,
-                              fontWeight: isSelected
-                                  ? FontWeight.bold
-                                  : FontWeight.w500,
-                              color: isSelected
-                                  ? Colors.white
-                                  : AppColors.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
+              // Kategori pengeluaran dari GET /api/categories?jenis=pengeluaran
+              CategoryPicker(
+                jenis: TransactionType.expense,
+                selected: _kategoriTerpilih,
+                onSelected: _pilihKategori,
+                columns: 3,
+                childAspectRatio: 0.90,
+                layout: CategoryPickerLayout.column,
               ),
               const SizedBox(height: 12),
 
@@ -368,7 +378,7 @@ class _TambahPengeluaranPageState extends State<TambahPengeluaranPage> {
                             ),
                           ),
                           Text(
-                            'Sisa kuota ${_kategoriTerpilih.name}: ${formatRupiah(180000)}',
+                            'Sisa kuota ${_kategoriTerpilih?.nama ?? 'kategori'}: ${formatRupiah(180000)}',
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -462,6 +472,8 @@ class _TambahPengeluaranPageState extends State<TambahPengeluaranPage> {
                     ),
                     const SizedBox(height: 8),
                     TextField(
+                      key: TambahPengeluaranPage.catatanFieldKey,
+                      controller: _catatanController,
                       decoration: InputDecoration(
                         hintText: 'Contoh: Makan siang nasi padang + es teh',
                         hintStyle: const TextStyle(
@@ -521,11 +533,18 @@ class _TambahPengeluaranPageState extends State<TambahPengeluaranPage> {
               const SizedBox(height: 24),
 
               // Tombol Simpan Pengeluaran
-              BasicAppButton(
-                title: 'Simpan Pengeluaran',
-                icon: Icons.check_circle_outline,
-                backgroundColor: AppColors.primaryNavy,
-                onPressed: () => Navigator.pop(context),
+              BlocBuilder<TransactionCubit, TransactionState>(
+                builder: (context, state) {
+                  return BasicAppButton(
+                    key: TambahPengeluaranPage.submitButtonKey,
+                    title: 'Simpan Pengeluaran',
+                    icon: Icons.check_circle_outline,
+                    backgroundColor: AppColors.primaryNavy,
+                    isLoading: state.isSubmitting,
+                    isEnabled: !state.isSubmitting,
+                    onPressed: _simpan,
+                  );
+                },
               ),
             ],
           ),
