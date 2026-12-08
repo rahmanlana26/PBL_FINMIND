@@ -85,6 +85,34 @@ void main() {
       );
     });
 
+    testWidgets('ml mendengarkan perubahan anggaran (Fase 4.6)', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_buildApp());
+      final context = tester.element(find.byType(Scaffold));
+
+      // `monthly_budget` adalah input prediksi (proyeksi & risiko), sehingga
+      // forecast harus disegarkan setelah anggaran disimpan.
+      expect(AppDependencies.mlOf(context).listensToBudgetChanges, isTrue);
+      expect(AppDependencies.mlOf(context).listensToTransactionChanges, isTrue);
+    });
+
+    testWidgets(
+      'BudgetChangeNotifier dan TransactionChangeNotifier dibagikan',
+      (tester) async {
+        await tester.pumpWidget(_buildApp());
+        final context = tester.element(find.byType(Scaffold));
+
+        expect(context.read<BudgetChangeNotifier>(), isNotNull);
+        expect(context.read<TransactionChangeNotifier>(), isNotNull);
+        // Kedua notifier berbeda objek (stream terpisah).
+        expect(
+          context.read<BudgetChangeNotifier>(),
+          isNot(same(context.read<TransactionChangeNotifier>())),
+        );
+      },
+    );
+
     testWidgets('cubit memakai repository yang sama dengan yang disediakan', (
       tester,
     ) async {

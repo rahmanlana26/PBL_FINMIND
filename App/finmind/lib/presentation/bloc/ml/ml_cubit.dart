@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:finmind/data/api_exception.dart';
 import 'package:finmind/data/models/ml_prediction.dart';
 import 'package:finmind/data/repositories/ml_repository.dart';
+import 'package:finmind/presentation/bloc/budget/budget_change.dart';
 import 'package:finmind/presentation/bloc/common/cubit_error.dart';
 import 'package:finmind/presentation/bloc/ml/ml_state.dart';
 import 'package:finmind/presentation/bloc/transaction/transaction_change.dart';
@@ -12,7 +13,7 @@ import 'package:finmind/presentation/bloc/transaction/transaction_change.dart';
 /// Mengelola prediksi FinMind-ML.
 ///
 /// Dua sumber data tersedia di [MlRepository]:
-/// - [loadPrediction] membaca snapshot tersimpan (`GET /api/ml/predictions/...`).
+/// - [loadSaved] membaca snapshot tersimpan (`GET /api/ml/predictions/...`).
 /// - [predict] meminta layanan ML menghitung ulang (`POST /api/ml/predict`).
 ///
 /// Cubit sengaja **tidak** menafsirkan angka saat [ModelStatus] bukan `ok`;
@@ -21,24 +22,42 @@ import 'package:finmind/presentation/bloc/transaction/transaction_change.dart';
 ///
 /// Bila [changeNotifier] diberikan, snapshot dimuat ulang setiap kali transaksi
 /// berubah karena backend menandai prediksi lama sebagai `stale`.
+///
+/// Bila [budgetChangeNotifier] diberikan, snapshot juga dimuat ulang setiap kali
+/// anggaran bulanan disimpan/diubah. `monthly_budget` adalah salah satu input
+/// prediksi (`prediction_basis_budget`), sehingga `projected_end_balance`,
+/// `real_remaining_budget`, dan `risk_status` ikut berubah — tanpa langganan ini
+/// halaman forecasting akan menampilkan proyeksi yang tidak sesuai anggaran
+/// terbaru.
 class MlCubit extends Cubit<MlState> {
   MlCubit({
     required MlRepository mlRepository,
     TransactionChangeNotifier? changeNotifier,
-  }) : this._(mlRepository, changeNotifier);
+    BudgetChangeNotifier? budgetChangeNotifier,
+  }) : this._(mlRepository, changeNotifier, budgetChangeNotifier);
 
-  MlCubit._(this._mlRepository, TransactionChangeNotifier? cn)
-    : super(const MlState.initial()) {
+  MlCubit._(
+    this._mlRepository,
+    TransactionChangeNotifier? cn,
+    BudgetChangeNotifier? bcn,
+  ) : super(const MlState.initial()) {
     _changeSubscription = cn?.stream.listen((change) {
       unawaited(_reloadForChange(change));
+    });
+    _budgetSubscription = bcn?.stream.listen((change) {
+      unawaited(_reloadForBudgetChange(change));
     });
   }
 
   final MlRepository _mlRepository;
   StreamSubscription<TransactionChange>? _changeSubscription;
+  StreamSubscription<BudgetChange>? _budgetSubscription;
 
   /// `true` bila cubit sedang mendengarkan perubahan transaksi.
   bool get listensToTransactionChanges => _changeSubscription != null;
+
+  /// `true` bila cubit sedang mendengarkan perubahan anggaran.
+  bool get listensToBudgetChanges => _budgetSubscription != null;
 
   /// Membaca snapshot prediksi tersimpan untuk [targetMonth].
   ///
@@ -166,10 +185,32 @@ class MlCubit extends Cubit<MlState> {
     await refresh();
   }
 
-  @override
-  Future<void> close() async {
+  /// Reaksi terhadap perubahan anggaran dari [BudgetChangeNotifier].
+  ///
+  /// `monthly_budget` ikut menentukan `projected_end_balance` dan
+  /// `risk_status`, sehingga prediksi harus dimuat ulang setelah anggaran
+  /// disimpan. Seperti perubahan transaksi, penyegaran dilewati saat prediksi
+  /// belum pernah dimuat agar tidak ada request ganda.
+  Future<void> _reloadForBudgetChange(BudgetChange change) async {
+    if (isClosed) return;
+    if (state.status == MlStatus.initial) return;
+    await refresh();
+  }
+
+  /// Melepas langganan perubahan transaksi **dan** anggaran.
+  ///
+  /// Wajib dipanggil oleh pemilik cubit (mis. lewat `BlocProvider`) agar tidak
+  /// ada listener yang tertinggal.
+  Future<void> disposeChangesSubscription() async {
     await _changeSubscription?.cancel();
     _changeSubscription = null;
+    await _budgetSubscription?.cancel();
+    _budgetSubscription = null;
+  }
+
+  @override
+  Future<void> close() async {
+    await disposeChangesSubscription();
     return super.close();
   }
 }

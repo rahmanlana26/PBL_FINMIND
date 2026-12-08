@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:finmind/data/api_exception.dart';
 import 'package:finmind/data/models/api_enums.dart';
 import 'package:finmind/data/models/budget_prediction.dart';
@@ -167,18 +169,67 @@ abstract final class FakeModels {
   static MlPrediction mlPrediction({
     String periodeBulan = '2024-10',
     ModelStatus modelStatus = ModelStatus.ok,
+    PredictionState predictionState = PredictionState.fresh,
+    RiskStatus riskStatus = RiskStatus.safe,
+    double? projected7dExpense = 900000,
+    double? lowerBound = 800000,
+    double? upperBound = 1100000,
+    double? tolerance = 150000,
+    double? recentWeeklyPace = 960000,
+    double? deviationPct = -6.0,
+    String? level = 'normal',
+    String? levelRule = 'Laju 28 hari dalam rentang wajar',
+    String? usageWarning,
+    List<CategoryPredictionItem> categoryPredictions = const [],
   }) => MlPrediction(
     periodeBulan: periodeBulan,
     modelMode: 'linear',
+    algorithm: 'RandomForestRegressor',
     trainingSamples: 120,
     monthlyBudget: 2000000,
     currentExpense: 1350000,
     mlPredictedExpense: 1500000,
+    projected7dExpense: projected7dExpense,
+    lowerBound: lowerBound,
+    upperBound: upperBound,
+    tolerance: tolerance,
+    recentWeeklyPace: recentWeeklyPace,
+    deviationPct: deviationPct,
+    level: level,
+    levelRule: levelRule,
     realRemainingBudget: 650000,
     projectedEndBalance: 2300000,
-    riskStatus: RiskStatus.safe,
+    riskStatus: riskStatus,
     modelStatus: modelStatus,
+    predictionState: predictionState,
+    usageWarning: usageWarning,
+    asOfDate: '2024-10-31',
+    historyDays: 45,
+    transactionCount: 120,
+    categoryPredictions: categoryPredictions,
   );
+
+  /// Rincian kategori untuk `MlPrediction.category_predictions` (bentuk list).
+  static List<CategoryPredictionItem> mlCategoryPredictions() => const [
+    CategoryPredictionItem(
+      kategori: 'Makanan & Minuman',
+      actualExpense: 600000,
+      predictedExpense: 700000,
+      sharePercent: 44.4,
+    ),
+    CategoryPredictionItem(
+      kategori: 'Transportasi',
+      actualExpense: 450000,
+      predictedExpense: 500000,
+      sharePercent: 33.3,
+    ),
+    CategoryPredictionItem(
+      kategori: 'Hiburan',
+      actualExpense: 300000,
+      predictedExpense: 300000,
+      sharePercent: 22.3,
+    ),
+  ];
 }
 
 /// `AuthRepository` palsu yang hanya mencatat pemanggilan.
@@ -616,6 +667,14 @@ class FakeMlRepository implements MlRepository {
   ApiException? predictError;
   ApiException? fetchError;
 
+  /// Bila diisi, `predict()` menunggu future ini sebelum menjawab. Dipakai tes
+  /// widget untuk mengamati `isPredicting` dan mencegah double submission.
+  Completer<void>? predictGate;
+
+  /// Bila diisi, `fetchPrediction()` menunggu future ini sebelum menjawab.
+  /// Dipakai tes widget untuk mengamati layar loading.
+  Completer<void>? fetchGate;
+
   int predictCalls = 0;
   int fetchCalls = 0;
   String? lastTargetMonth;
@@ -625,19 +684,28 @@ class FakeMlRepository implements MlRepository {
   Future<MlPrediction> predict({String? targetMonth}) async {
     predictCalls++;
     lastTargetMonth = targetMonth;
+    final gate = predictGate;
+    if (gate != null) await gate.future;
     final error = predictError;
     if (error != null) throw error;
-    return prediction ?? FakeModels.mlPrediction();
+    return prediction ??
+        FakeModels.mlPrediction(periodeBulan: periodeBulanFor(targetMonth));
   }
 
   @override
   Future<MlPrediction> fetchPrediction(String periodeBulan) async {
     fetchCalls++;
     lastPeriodeBulan = periodeBulan;
+    final gate = fetchGate;
+    if (gate != null) await gate.future;
     final error = fetchError;
     if (error != null) throw error;
     return prediction ?? FakeModels.mlPrediction(periodeBulan: periodeBulan);
   }
+
+  /// Periode yang dipakai fake saat `targetMonth` kosong.
+  static String periodeBulanFor(String? targetMonth) =>
+      targetMonth ?? '2024-10';
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

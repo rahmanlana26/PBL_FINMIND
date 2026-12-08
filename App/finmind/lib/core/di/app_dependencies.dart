@@ -30,6 +30,9 @@ import 'package:finmind/presentation/bloc/transaction/transaction_cubit.dart';
 /// - [TransactionChangeNotifier] dibagikan agar `TransactionCubit` dapat
 ///   memberi tahu `DashboardCubit`, `BudgetCubit`, dan `MlCubit` untuk
 ///   menyegarkan data setelah transaksi berubah.
+/// - [BudgetChangeNotifier] dibagikan agar `BudgetCubit` dapat memberi tahu
+///   `DashboardCubit` **dan** `MlCubit` setelah anggaran bulanan berubah
+///   (anggaran adalah input proyeksi dan risiko).
 ///
 /// [ApiClient] wajib diberikan dari luar supaya `onUnauthorized` dapat
 /// diarahkan ke navigasi aplikasi. Untuk menghindari dependensi melingkar
@@ -197,6 +200,9 @@ class _AppDependenciesState extends State<AppDependencies> {
             create: (_) => MlCubit(
               mlRepository: _mlRepository,
               changeNotifier: _transactionChangeNotifier,
+              // `monthly_budget` adalah input prediksi, jadi perubahan anggaran
+              // harus menyegarkan halaman forecasting juga.
+              budgetChangeNotifier: _budgetChangeNotifier,
             ),
           ),
         ],

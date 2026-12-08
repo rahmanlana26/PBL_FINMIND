@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:finmind/data/api_exception.dart';
 import 'package:finmind/data/models/api_enums.dart';
+import 'package:finmind/presentation/bloc/budget/budget_change.dart';
 import 'package:finmind/presentation/bloc/ml/ml_cubit.dart';
 import 'package:finmind/presentation/bloc/ml/ml_state.dart';
 import 'package:finmind/presentation/bloc/transaction/transaction_change.dart';
@@ -279,6 +280,137 @@ void main() {
       cubit.clearError();
 
       expect(cubit.state.error, isNull);
+    });
+  });
+
+  group('MlCubit sinkronisasi anggaran', () {
+    test('mendengarkan perubahan anggaran bila notifier diberikan', () {
+      final budgetNotifier = BudgetChangeNotifier();
+      addTearDown(budgetNotifier.dispose);
+      final cubit = MlCubit(
+        mlRepository: FakeMlRepository(),
+        budgetChangeNotifier: budgetNotifier,
+      );
+      addTearDown(cubit.close);
+
+      expect(cubit.listensToBudgetChanges, isTrue);
+      expect(cubit.listensToTransactionChanges, isFalse);
+    });
+
+    test('memuat ulang snapshot setelah anggaran berubah', () async {
+      final budgetNotifier = BudgetChangeNotifier();
+      addTearDown(budgetNotifier.dispose);
+      final repo = FakeMlRepository();
+      final cubit = MlCubit(
+        mlRepository: repo,
+        budgetChangeNotifier: budgetNotifier,
+      );
+      addTearDown(cubit.close);
+      await cubit.loadSaved('2024-10');
+      expect(repo.fetchCalls, 1);
+
+      budgetNotifier.notify(
+        const BudgetChange(
+          kind: BudgetChangeKind.updated,
+          periodeBulan: '2024-10',
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(repo.fetchCalls, 2);
+      expect(repo.lastPeriodeBulan, '2024-10');
+    });
+
+    test('anggaran dibuat juga memicu penyegaran', () async {
+      final budgetNotifier = BudgetChangeNotifier();
+      addTearDown(budgetNotifier.dispose);
+      final repo = FakeMlRepository();
+      final cubit = MlCubit(
+        mlRepository: repo,
+        budgetChangeNotifier: budgetNotifier,
+      );
+      addTearDown(cubit.close);
+      await cubit.loadSaved('2024-10');
+
+      budgetNotifier.notify(
+        const BudgetChange(
+          kind: BudgetChangeKind.created,
+          periodeBulan: '2024-10',
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(repo.fetchCalls, 2);
+    });
+
+    test('tidak memuat ulang saat prediksi masih initial', () async {
+      final budgetNotifier = BudgetChangeNotifier();
+      addTearDown(budgetNotifier.dispose);
+      final repo = FakeMlRepository();
+      final cubit = MlCubit(
+        mlRepository: repo,
+        budgetChangeNotifier: budgetNotifier,
+      );
+      addTearDown(cubit.close);
+
+      budgetNotifier.notify(const BudgetChange(kind: BudgetChangeKind.updated));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(repo.fetchCalls, 0);
+      expect(repo.predictCalls, 0);
+      expect(cubit.state.status, MlStatus.initial);
+    });
+
+    test('close() melepas langganan perubahan anggaran', () async {
+      final budgetNotifier = BudgetChangeNotifier();
+      addTearDown(budgetNotifier.dispose);
+      final repo = FakeMlRepository();
+      final cubit = MlCubit(
+        mlRepository: repo,
+        budgetChangeNotifier: budgetNotifier,
+      );
+      await cubit.loadSaved('2024-10');
+
+      await cubit.close();
+      expect(cubit.listensToBudgetChanges, isFalse);
+      expect(cubit.listensToTransactionChanges, isFalse);
+
+      budgetNotifier.notify(const BudgetChange(kind: BudgetChangeKind.updated));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(repo.fetchCalls, 1);
+    });
+
+    test('transaksi dan anggaran berubah tidak memicu request ganda', () async {
+      final transactionNotifier = TransactionChangeNotifier();
+      final budgetNotifier = BudgetChangeNotifier();
+      addTearDown(transactionNotifier.dispose);
+      addTearDown(budgetNotifier.dispose);
+      final repo = FakeMlRepository();
+      final cubit = MlCubit(
+        mlRepository: repo,
+        changeNotifier: transactionNotifier,
+        budgetChangeNotifier: budgetNotifier,
+      );
+      addTearDown(cubit.close);
+      await cubit.loadSaved('2024-10');
+      expect(repo.fetchCalls, 1);
+
+      // Satu perubahan transaksi + satu perubahan anggaran = dua penyegaran
+      // terpisah, bukan empat (satu per notifier per arah).
+      transactionNotifier.notify(
+        const TransactionChange(kind: TransactionChangeKind.updated),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(repo.fetchCalls, 2);
+
+      budgetNotifier.notify(const BudgetChange(kind: BudgetChangeKind.updated));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(repo.fetchCalls, 3);
+      expect(repo.predictCalls, 0);
     });
   });
 }
