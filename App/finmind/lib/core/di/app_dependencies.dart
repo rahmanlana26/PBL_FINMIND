@@ -10,6 +10,7 @@ import 'package:finmind/data/repositories/dashboard_repository.dart';
 import 'package:finmind/data/repositories/ml_repository.dart';
 import 'package:finmind/data/repositories/transaction_repository.dart';
 import 'package:finmind/presentation/bloc/auth/auth_cubit.dart';
+import 'package:finmind/presentation/bloc/budget/budget_change.dart';
 import 'package:finmind/presentation/bloc/budget/budget_cubit.dart';
 import 'package:finmind/presentation/bloc/category/category_cubit.dart';
 import 'package:finmind/presentation/bloc/dashboard/dashboard_cubit.dart';
@@ -96,6 +97,7 @@ class _AppDependenciesState extends State<AppDependencies> {
   late final BudgetRepository _budgetRepository;
   late final MlRepository _mlRepository;
   late final TransactionChangeNotifier _transactionChangeNotifier;
+  late final BudgetChangeNotifier _budgetChangeNotifier;
 
   @override
   void initState() {
@@ -108,6 +110,7 @@ class _AppDependenciesState extends State<AppDependencies> {
     _budgetRepository = BudgetRepository(apiClient: apiClient);
     _mlRepository = MlRepository(apiClient: apiClient);
     _transactionChangeNotifier = TransactionChangeNotifier();
+    _budgetChangeNotifier = BudgetChangeNotifier();
   }
 
   @override
@@ -117,6 +120,7 @@ class _AppDependenciesState extends State<AppDependencies> {
     // yang sudah ditutup.
     widget.authSessionBinder?.unbind();
     _transactionChangeNotifier.dispose();
+    _budgetChangeNotifier.dispose();
     super.dispose();
   }
 
@@ -139,6 +143,9 @@ class _AppDependenciesState extends State<AppDependencies> {
         RepositoryProvider<MlRepository>.value(value: _mlRepository),
         RepositoryProvider<TransactionChangeNotifier>.value(
           value: _transactionChangeNotifier,
+        ),
+        RepositoryProvider<BudgetChangeNotifier>.value(
+          value: _budgetChangeNotifier,
         ),
       ],
       child: MultiBlocProvider(
@@ -174,6 +181,7 @@ class _AppDependenciesState extends State<AppDependencies> {
             create: (_) => DashboardCubit(
               dashboardRepository: _dashboardRepository,
               changeNotifier: _transactionChangeNotifier,
+              budgetChangeNotifier: _budgetChangeNotifier,
             ),
           ),
           BlocProvider<BudgetCubit>(
@@ -181,6 +189,7 @@ class _AppDependenciesState extends State<AppDependencies> {
             create: (_) => BudgetCubit(
               budgetRepository: _budgetRepository,
               changeNotifier: _transactionChangeNotifier,
+              budgetChangeNotifier: _budgetChangeNotifier,
             ),
           ),
           BlocProvider<MlCubit>(

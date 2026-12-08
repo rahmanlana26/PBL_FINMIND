@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:finmind/data/api_exception.dart';
 import 'package:finmind/data/repositories/dashboard_repository.dart';
+import 'package:finmind/presentation/bloc/budget/budget_change.dart';
 import 'package:finmind/presentation/bloc/common/cubit_error.dart';
 import 'package:finmind/presentation/bloc/dashboard/dashboard_state.dart';
 import 'package:finmind/presentation/bloc/transaction/transaction_change.dart';
@@ -15,26 +16,42 @@ import 'package:finmind/presentation/bloc/transaction/transaction_change.dart';
 /// kali transaksi ditambah, diubah, atau dihapus — backend memang menghitung
 /// ulang anggaran dan prediksi pada setiap operasi tulis transaksi.
 ///
+/// Bila [budgetChangeNotifier] diberikan, cubit juga mendengarkan
+/// [BudgetChangeNotifier]: mengubah `monthly_budget` mengubah ringkasan
+/// dashboard (anggaran, sisa, pemanfaatan), sehingga kedua layar tidak pernah
+/// menampilkan angka yang berbeda.
+///
 /// Penyegaran otomatis memakai [refresh] (tanpa indikator loading penuh) agar
 /// angka yang sudah tampil tidak berkedip menjadi placeholder.
 class DashboardCubit extends Cubit<DashboardState> {
   DashboardCubit({
     required DashboardRepository dashboardRepository,
     TransactionChangeNotifier? changeNotifier,
-  }) : this._(dashboardRepository, changeNotifier);
+    BudgetChangeNotifier? budgetChangeNotifier,
+  }) : this._(dashboardRepository, changeNotifier, budgetChangeNotifier);
 
-  DashboardCubit._(this._dashboardRepository, TransactionChangeNotifier? cn)
-    : super(const DashboardState.initial()) {
+  DashboardCubit._(
+    this._dashboardRepository,
+    TransactionChangeNotifier? cn,
+    BudgetChangeNotifier? bcn,
+  ) : super(const DashboardState.initial()) {
     _changeSubscription = cn?.stream.listen((change) {
       unawaited(_reloadForChange(change));
+    });
+    _budgetSubscription = bcn?.stream.listen((change) {
+      unawaited(_reloadForBudgetChange(change));
     });
   }
 
   final DashboardRepository _dashboardRepository;
   StreamSubscription<TransactionChange>? _changeSubscription;
+  StreamSubscription<BudgetChange>? _budgetSubscription;
 
   /// `true` bila cubit sedang mendengarkan perubahan transaksi.
   bool get listensToTransactionChanges => _changeSubscription != null;
+
+  /// `true` bila cubit sedang mendengarkan perubahan anggaran.
+  bool get listensToBudgetChanges => _budgetSubscription != null;
 
   /// Memuat ringkasan satu bulan.
   ///
@@ -121,13 +138,28 @@ class DashboardCubit extends Cubit<DashboardState> {
     await refresh();
   }
 
-  /// Melepas langganan perubahan transaksi.
+  /// Reaksi terhadap perubahan anggaran dari [BudgetChangeNotifier].
+  ///
+  /// Anggaran bulanan mempengaruhi `monthly_budget`, `real_remaining_budget`,
+  /// dan `actual_utilization_pct` pada ringkasan, sehingga ringkasan harus
+  /// dimuat ulang. Sama seperti perubahan transaksi, penyegaran dilewati bila
+  /// ringkasan belum pernah dimuat agar tidak ada request ganda saat cubit
+  /// masih `initial`.
+  Future<void> _reloadForBudgetChange(BudgetChange change) async {
+    if (isClosed) return;
+    if (state.status == DashboardStatus.initial) return;
+    await refresh();
+  }
+
+  /// Melepas langganan perubahan transaksi **dan** anggaran.
   ///
   /// Wajib dipanggil oleh pemilik cubit (mis. lewat `BlocProvider`) agar tidak
   /// ada listener yang tertinggal.
   Future<void> disposeChangesSubscription() async {
     await _changeSubscription?.cancel();
     _changeSubscription = null;
+    await _budgetSubscription?.cancel();
+    _budgetSubscription = null;
   }
 
   @override

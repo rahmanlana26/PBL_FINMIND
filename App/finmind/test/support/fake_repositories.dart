@@ -96,17 +96,73 @@ abstract final class FakeModels {
     String periodeBulan = '2024-10',
     double monthlyBudget = 2000000,
     double currentExpense = 1350000,
+    double mlPredictedExpense = 1500000,
+    double? projectedEndBalance = 2300000,
+    double? realRemainingBudget,
+    double? projected7dExpense,
+    double? lowerBound,
+    double? upperBound,
+    RiskStatus riskStatus = RiskStatus.safe,
+    ModelStatus modelStatus = ModelStatus.ok,
+    PredictionState predictionState = PredictionState.never,
+    String? usageWarning,
+    Map<String, dynamic> categoryPredictions = const {},
+    String? asOfDate,
+    int? historyDays,
+    int? transactionCount,
+    bool? amountsConsistent,
   }) => BudgetPrediction(
     id: id,
     userId: 1,
     periodeBulan: periodeBulan,
     monthlyBudget: monthlyBudget,
     currentExpense: currentExpense,
-    mlPredictedExpense: 1500000,
-    realRemainingBudget: monthlyBudget - currentExpense,
-    projectedEndBalance: 2300000,
-    riskStatus: RiskStatus.safe,
+    mlPredictedExpense: mlPredictedExpense,
+    projectedEndBalance: projectedEndBalance ?? 0,
+    realRemainingBudget:
+        realRemainingBudget ?? (monthlyBudget - currentExpense),
+    projected7dExpense: projected7dExpense,
+    lowerBound: lowerBound,
+    upperBound: upperBound,
+    riskStatus: riskStatus,
+    modelStatus: modelStatus,
+    predictionState: predictionState,
+    usageWarning: usageWarning,
+    categoryPredictions: categoryPredictions,
+    asOfDate: asOfDate,
+    historyDays: historyDays,
+    transactionCount: transactionCount,
+    amountsConsistent: amountsConsistent,
   );
+
+  /// Membangun `category_predictions` sesuai bentuk backend:
+  /// `{month, total_actual, total_projected, breakdown, by_category}`.
+  ///
+  /// [breakdown] adalah **daftar** baris `{kategori, actual_expense,
+  /// predicted_expense, share_percent}`.
+  static Map<String, dynamic> categoryPredictions(
+    List<Map<String, dynamic>> breakdown, {
+    String month = '2024-10',
+  }) {
+    final totalActual = breakdown.fold<double>(
+      0,
+      (sum, item) => sum + (item['actual_expense'] as num).toDouble(),
+    );
+    final totalProjected = breakdown.fold<double>(
+      0,
+      (sum, item) => sum + (item['predicted_expense'] as num).toDouble(),
+    );
+    return {
+      'month': month,
+      'total_actual': totalActual,
+      'total_projected': totalProjected,
+      'breakdown': breakdown,
+      'by_category': {
+        for (final item in breakdown)
+          item['kategori'] as String: item['predicted_expense'],
+      },
+    };
+  }
 
   static MlPrediction mlPrediction({
     String periodeBulan = '2024-10',
@@ -473,9 +529,19 @@ class FakeBudgetRepository implements BudgetRepository {
   String? lastPeriodeBulan;
   double? lastMonthlyBudget;
 
+  /// Bila diisi, `fetchAll()` menunggu future ini sebelum menjawab. Dipakai tes
+  /// widget untuk mengamati state loading.
+  Future<void>? fetchGate;
+
+  /// Bila diisi, `upsert()`/`updateMonthlyBudget()` menunggu future ini —
+  /// berguna untuk menguji double-submit dan status `isSubmitting`.
+  Future<void>? writeGate;
+
   @override
   Future<List<BudgetPrediction>> fetchAll() async {
     fetchAllCalls++;
+    final gate = fetchGate;
+    if (gate != null) await gate;
     final error = fetchError;
     if (error != null) throw error;
     return budgets;
@@ -485,6 +551,8 @@ class FakeBudgetRepository implements BudgetRepository {
   Future<BudgetPrediction> fetchByMonth(String periodeBulan) async {
     fetchByMonthCalls++;
     lastPeriodeBulan = periodeBulan;
+    final gate = fetchGate;
+    if (gate != null) await gate;
     final error = fetchError;
     if (error != null) throw error;
     return budgets.firstWhere(
@@ -501,12 +569,16 @@ class FakeBudgetRepository implements BudgetRepository {
     upsertCalls++;
     lastPeriodeBulan = periodeBulan;
     lastMonthlyBudget = monthlyBudget;
+    final gate = writeGate;
+    if (gate != null) await gate;
     final error = upsertError;
     if (error != null) throw error;
-    return FakeModels.budget(
+    final saved = FakeModels.budget(
       periodeBulan: periodeBulan,
       monthlyBudget: monthlyBudget,
     );
+    budgets = [saved, ...budgets.where((b) => b.periodeBulan != periodeBulan)];
+    return saved;
   }
 
   @override
@@ -517,12 +589,19 @@ class FakeBudgetRepository implements BudgetRepository {
     updateCalls++;
     lastPeriodeBulan = periodeBulan;
     lastMonthlyBudget = monthlyBudget;
+    final gate = writeGate;
+    if (gate != null) await gate;
     final error = upsertError;
     if (error != null) throw error;
-    return FakeModels.budget(
+    final updated = FakeModels.budget(
       periodeBulan: periodeBulan,
       monthlyBudget: monthlyBudget,
     );
+    budgets = [
+      updated,
+      ...budgets.where((b) => b.periodeBulan != periodeBulan),
+    ];
+    return updated;
   }
 
   @override

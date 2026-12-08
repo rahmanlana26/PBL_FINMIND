@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:finmind/data/api_exception.dart';
 import 'package:finmind/data/models/budget_prediction.dart';
 import 'package:finmind/data/repositories/budget_repository.dart';
+import 'package:finmind/presentation/bloc/budget/budget_change.dart';
 import 'package:finmind/presentation/bloc/budget/budget_state.dart';
 import 'package:finmind/presentation/bloc/common/cubit_error.dart';
 import 'package:finmind/presentation/bloc/transaction/transaction_change.dart';
@@ -16,20 +17,29 @@ import 'package:finmind/presentation/bloc/transaction/transaction_change.dart';
 /// Bila [changeNotifier] diberikan, cubit menyegarkan diri setiap kali
 /// transaksi berubah karena backend menghitung ulang anggaran pada setiap
 /// operasi tulis transaksi.
+///
+/// Bila [budgetChangeNotifier] diberikan, setiap simpan/ubah anggaran
+/// memancarkan [BudgetChange] agar `DashboardCubit` ikut memperbarui ringkasan
+/// (anggaran bulanan adalah salah satu input ringkasan dashboard).
 class BudgetCubit extends Cubit<BudgetState> {
   BudgetCubit({
     required BudgetRepository budgetRepository,
     TransactionChangeNotifier? changeNotifier,
-  }) : this._(budgetRepository, changeNotifier);
+    BudgetChangeNotifier? budgetChangeNotifier,
+  }) : this._(budgetRepository, changeNotifier, budgetChangeNotifier);
 
-  BudgetCubit._(this._budgetRepository, TransactionChangeNotifier? cn)
-    : super(const BudgetState.initial()) {
+  BudgetCubit._(
+    this._budgetRepository,
+    TransactionChangeNotifier? cn,
+    this._budgetChangeNotifier,
+  ) : super(const BudgetState.initial()) {
     _changeSubscription = cn?.stream.listen((change) {
       unawaited(_reloadForChange(change));
     });
   }
 
   final BudgetRepository _budgetRepository;
+  final BudgetChangeNotifier? _budgetChangeNotifier;
   StreamSubscription<TransactionChange>? _changeSubscription;
 
   /// `true` bila cubit sedang mendengarkan perubahan transaksi.
@@ -117,6 +127,7 @@ class BudgetCubit extends Cubit<BudgetState> {
         monthlyBudget: monthlyBudget,
       );
       await _reloadAfterWrite(activeMonth: periodeBulan);
+      _notifyBudgetChange(BudgetChangeKind.created, periodeBulan);
       return saved;
     } on ApiException catch (error) {
       emit(
@@ -142,6 +153,7 @@ class BudgetCubit extends Cubit<BudgetState> {
         monthlyBudget: monthlyBudget,
       );
       await _reloadAfterWrite(activeMonth: periodeBulan);
+      _notifyBudgetChange(BudgetChangeKind.updated, periodeBulan);
       return updated;
     } on ApiException catch (error) {
       emit(
@@ -176,6 +188,15 @@ class BudgetCubit extends Cubit<BudgetState> {
     if (isClosed) return;
     if (state.status == BudgetStatus.initial) return;
     await refresh();
+  }
+
+  /// Memancarkan perubahan anggaran agar dashboard ikut disegarkan.
+  ///
+  /// Aman dipanggil saat stream sudah ditutup (notifier mengabaikannya).
+  void _notifyBudgetChange(BudgetChangeKind kind, String periodeBulan) {
+    _budgetChangeNotifier?.notify(
+      BudgetChange(kind: kind, periodeBulan: periodeBulan),
+    );
   }
 
   Future<void> _reloadAfterWrite({required String activeMonth}) async {

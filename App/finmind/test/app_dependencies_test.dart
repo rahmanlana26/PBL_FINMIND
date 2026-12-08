@@ -10,6 +10,7 @@ import 'package:finmind/data/repositories/dashboard_repository.dart';
 import 'package:finmind/data/repositories/ml_repository.dart';
 import 'package:finmind/data/repositories/transaction_repository.dart';
 import 'package:finmind/presentation/bloc/auth/auth_cubit.dart';
+import 'package:finmind/presentation/bloc/budget/budget_change.dart';
 import 'package:finmind/presentation/bloc/budget/budget_cubit.dart';
 import 'package:finmind/presentation/bloc/category/category_cubit.dart';
 import 'package:finmind/presentation/bloc/dashboard/dashboard_cubit.dart';
@@ -39,6 +40,7 @@ void main() {
       expect(context.read<BudgetRepository>(), isNotNull);
       expect(context.read<MlRepository>(), isNotNull);
       expect(context.read<TransactionChangeNotifier>(), isNotNull);
+      expect(context.read<BudgetChangeNotifier>(), isNotNull);
     });
 
     testWidgets('menyediakan keenam cubit lewat helper statis', (tester) async {
@@ -68,6 +70,19 @@ void main() {
         isTrue,
       );
       expect(AppDependencies.mlOf(context).listensToTransactionChanges, isTrue);
+    });
+
+    testWidgets('dashboard mendengarkan perubahan anggaran (Fase 4.5)', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_buildApp());
+      final context = tester.element(find.byType(Scaffold));
+
+      // Anggaran mempengaruhi ringkasan dashboard, jadi cubit harus berlangganan.
+      expect(
+        AppDependencies.dashboardOf(context).listensToBudgetChanges,
+        isTrue,
+      );
     });
 
     testWidgets('cubit memakai repository yang sama dengan yang disediakan', (
