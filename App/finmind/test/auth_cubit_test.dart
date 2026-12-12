@@ -70,15 +70,15 @@ void main() {
       final repo = FakeAuthRepository();
       final cubit = AuthCubit(authRepository: repo);
 
-      await cubit.login(nim: ' 244107020195 ', password: 'rahasia');
+      await cubit.login(email: ' arya@finmind.app ', password: 'rahasia');
 
       expect(cubit.state.status, AuthStatus.authenticated);
-      expect(cubit.state.user?.nim, '244107020195');
+      expect(cubit.state.user?.email, 'arya.ramadhan@finmind.app');
       expect(cubit.state.role, UserRole.mahasiswa);
       expect(cubit.state.isSubmitting, isFalse);
       expect(cubit.state.error, isNull);
       expect(repo.loginCalls, 1);
-      expect(repo.lastNim, ' 244107020195 ');
+      expect(repo.lastEmail, ' arya@finmind.app ');
       expect(repo.lastPassword, 'rahasia');
     });
 
@@ -87,7 +87,7 @@ void main() {
       final states = <AuthState>[];
       final sub = cubit.stream.listen(states.add);
 
-      await cubit.login(nim: '123', password: 'x');
+      await cubit.login(email: 'budi@mail.com', password: 'x');
       await Future<void>.delayed(Duration.zero);
       await sub.cancel();
 
@@ -100,7 +100,7 @@ void main() {
       final repo = FakeAuthRepository(loginError: kValidationError);
       final cubit = AuthCubit(authRepository: repo);
 
-      await cubit.login(nim: '123', password: 'salah');
+      await cubit.login(email: 'budi@mail.com', password: 'salah');
 
       expect(cubit.state.status, AuthStatus.unauthenticated);
       expect(cubit.state.user, isNull);
@@ -112,7 +112,7 @@ void main() {
       final repo = FakeAuthRepository(loginError: kUnauthorizedError);
       final cubit = AuthCubit(authRepository: repo);
 
-      await cubit.login(nim: '123', password: 'salah');
+      await cubit.login(email: 'budi@mail.com', password: 'salah');
 
       expect(cubit.state.error?.sessionExpired, isTrue);
     });
@@ -121,8 +121,8 @@ void main() {
       final repo = FakeAuthRepository();
       final cubit = AuthCubit(authRepository: repo);
 
-      final first = cubit.login(nim: '123', password: 'x');
-      final second = cubit.login(nim: '123', password: 'x');
+      final first = cubit.login(email: 'budi@mail.com', password: 'x');
+      final second = cubit.login(email: 'budi@mail.com', password: 'x');
       await Future.wait([first, second]);
 
       expect(repo.loginCalls, 1);
@@ -133,7 +133,7 @@ void main() {
     test('berhasil mengosongkan user dan menjadi unauthenticated', () async {
       final repo = FakeAuthRepository();
       final cubit = AuthCubit(authRepository: repo);
-      await cubit.login(nim: '123', password: 'x');
+      await cubit.login(email: 'budi@mail.com', password: 'x');
       expect(cubit.state.isAuthenticated, isTrue);
 
       await cubit.logout();
@@ -153,7 +153,7 @@ void main() {
         ),
       );
       final cubit = AuthCubit(authRepository: repo);
-      await cubit.login(nim: '123', password: 'x');
+      await cubit.login(email: 'budi@mail.com', password: 'x');
 
       await cubit.logout();
 
@@ -177,7 +177,7 @@ void main() {
     test('memperbarui user tanpa mengubah status', () async {
       final repo = FakeAuthRepository();
       final cubit = AuthCubit(authRepository: repo);
-      await cubit.login(nim: '123', password: 'x');
+      await cubit.login(email: 'budi@mail.com', password: 'x');
 
       repo.user = FakeModels.user(nama: 'Nama Baru');
       await cubit.refreshProfile();
@@ -190,7 +190,7 @@ void main() {
     test('401 saat refresh mengeluarkan pengguna', () async {
       final repo = FakeAuthRepository();
       final cubit = AuthCubit(authRepository: repo);
-      await cubit.login(nim: '123', password: 'x');
+      await cubit.login(email: 'budi@mail.com', password: 'x');
 
       repo.meError = kUnauthorizedError;
       await cubit.refreshProfile();
@@ -203,7 +203,7 @@ void main() {
   group('AuthCubit.handleSessionExpired', () {
     test('menandai sesi berakhir bila sebelumnya login', () async {
       final cubit = AuthCubit(authRepository: FakeAuthRepository());
-      await cubit.login(nim: '123', password: 'x');
+      await cubit.login(email: 'budi@mail.com', password: 'x');
 
       cubit.handleSessionExpired();
 

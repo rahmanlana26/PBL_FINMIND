@@ -12,6 +12,7 @@ class DashboardLineChart extends StatefulWidget {
     required this.incomeSeries,
     required this.expenseSeries,
     this.periodLabel = '',
+    this.showIncomeSeries = true,
     this.incomeLabel = 'Pemasukan',
     this.expenseLabel = 'Pengeluaran',
     this.incomeColor = AppColors.stepIndicator,
@@ -38,6 +39,7 @@ class DashboardLineChart extends StatefulWidget {
   final String expenseLabel;
 
   /// Warna garis dan penanda seri Pemasukan.
+  final bool showIncomeSeries;
   final Color incomeColor;
 
   /// Warna garis dan penanda seri Pengeluaran.
@@ -134,7 +136,8 @@ class _DashboardLineChartState extends State<DashboardLineChart> {
           runSpacing: 6,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            _LegendDot(color: widget.incomeColor, label: widget.incomeLabel),
+            if (widget.showIncomeSeries)
+              _LegendDot(color: widget.incomeColor, label: widget.incomeLabel),
             _LegendDot(color: widget.expenseColor, label: widget.expenseLabel),
             if (widget.periodLabel.isNotEmpty)
               Container(
@@ -178,16 +181,17 @@ class _DashboardLineChartState extends State<DashboardLineChart> {
                   color: AppColors.darkNavy,
                 ),
               ),
-              Text(
-                'Masuk: ${formatRupiah(activeIncome)}',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: widget.incomeColor,
+              if (widget.showIncomeSeries)
+                Text(
+                  '${widget.incomeLabel}: ${formatRupiah(activeIncome)}',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: widget.incomeColor,
+                  ),
                 ),
-              ),
               Text(
-                'Keluar: ${formatRupiah(activeExpense)}',
+                '${widget.expenseLabel}: ${formatRupiah(activeExpense)}',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
@@ -214,6 +218,7 @@ class _DashboardLineChartState extends State<DashboardLineChart> {
                 height: widget.height,
                 child: CustomPaint(
                   painter: _DashboardLineChartPainter(
+                    showIncomeSeries: widget.showIncomeSeries,
                     labels: widget.labels.sublist(0, count),
                     incomeSeries: widget.incomeSeries.sublist(0, count),
                     expenseSeries: widget.expenseSeries.sublist(0, count),
@@ -268,6 +273,7 @@ class _LegendDot extends StatelessWidget {
 
 class _DashboardLineChartPainter extends CustomPainter {
   _DashboardLineChartPainter({
+    required this.showIncomeSeries,
     required this.labels,
     required this.incomeSeries,
     required this.expenseSeries,
@@ -281,6 +287,7 @@ class _DashboardLineChartPainter extends CustomPainter {
   final List<String> labels;
   final List<double> incomeSeries;
   final List<double> expenseSeries;
+  final bool showIncomeSeries;
   final Color incomeColor;
   final Color expenseColor;
   final int selectedIndex;
@@ -304,7 +311,12 @@ class _DashboardLineChartPainter extends CustomPainter {
 
     double maxVal = 0;
     for (int i = 0; i < count; i++) {
-      maxVal = math.max(maxVal, math.max(incomeSeries[i], expenseSeries[i]));
+      maxVal = math.max(
+        maxVal,
+        showIncomeSeries
+            ? math.max(incomeSeries[i], expenseSeries[i])
+            : expenseSeries[i],
+      );
     }
     final niceMax = _computeNiceMax(maxVal);
 
@@ -334,14 +346,16 @@ class _DashboardLineChartPainter extends CustomPainter {
       bottomY: bottomY,
     );
 
-    _drawSeries(
-      canvas: canvas,
-      points: incomePoints,
-      color: incomeColor,
-      bottomY: bottomY,
-      topY: _topPadding,
-      selectedIndex: selectedIndex,
-    );
+    if (showIncomeSeries) {
+      _drawSeries(
+        canvas: canvas,
+        points: incomePoints,
+        color: incomeColor,
+        bottomY: bottomY,
+        topY: _topPadding,
+        selectedIndex: selectedIndex,
+      );
+    }
     _drawSeries(
       canvas: canvas,
       points: expensePoints,
@@ -587,7 +601,8 @@ class _DashboardLineChartPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _DashboardLineChartPainter oldDelegate) {
-    return oldDelegate.labels != labels ||
+    return oldDelegate.showIncomeSeries != showIncomeSeries ||
+        oldDelegate.labels != labels ||
         oldDelegate.incomeSeries != incomeSeries ||
         oldDelegate.expenseSeries != expenseSeries ||
         oldDelegate.incomeColor != incomeColor ||

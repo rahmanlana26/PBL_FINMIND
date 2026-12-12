@@ -92,16 +92,24 @@ class LoginResponse extends Equatable {
 }
 
 /// Body `POST /api/auth/login` (`LoginRequest`).
+///
+/// Kredensial login adalah **email**, bukan NIM. Backend membandingkannya tanpa
+/// memandang huruf besar/kecil, tetapi klien tetap menormalkannya agar pesan
+/// galat dan riwayat isian konsisten.
 class LoginRequest {
-  const LoginRequest({required this.nim, required this.password});
+  const LoginRequest({required this.email, required this.password});
 
-  /// NIM atau username.
-  final String nim;
+  /// Email login (lihat `User.email`).
+  final String email;
 
   /// Password mentah; jangan pernah dicatat ke log.
   final String password;
 
-  /// Body JSON. `nim` dipangkas karena backend juga memangkasnya, sehingga
-  /// spasi tak sengaja tidak menghasilkan 401 yang membingungkan.
-  Map<String, dynamic> toJson() => {'nim': nim.trim(), 'password': password};
+  /// Body JSON. `email` dipangkas dan dihuruf-kecilkan karena backend juga
+  /// menormalkannya, sehingga spasi tak sengaja tidak menghasilkan 401 yang
+  /// membingungkan.
+  Map<String, dynamic> toJson() => {
+    'email': email.trim().toLowerCase(),
+    'password': password,
+  };
 }

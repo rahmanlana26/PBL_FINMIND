@@ -38,6 +38,12 @@ class ApiClient {
       ..validateStatus = (int? status) => status != null && status < 500;
   }
 
+  int _sessionRevision = 0;
+  int get sessionRevision => _sessionRevision;
+  void invalidateSession() {
+    _sessionRevision++;
+  }
+
   final Dio _dio;
   final TokenStorage _tokenStorage;
 
@@ -182,6 +188,7 @@ class ApiClient {
     required bool authenticated,
     CancelToken? cancelToken,
   }) async {
+    final requestRevision = _sessionRevision;
     final headers = <String, dynamic>{};
 
     if (authenticated) {
@@ -191,6 +198,9 @@ class ApiClient {
       }
     }
 
+    if (requestRevision != _sessionRevision) {
+      throw ApiException('Sesi permintaan telah berubah.', path: path);
+    }
     try {
       final response = await _dio.request<dynamic>(
         path,
@@ -200,8 +210,21 @@ class ApiClient {
         cancelToken: cancelToken,
       );
 
+      if (requestRevision != _sessionRevision) {
+        throw ApiException('Sesi permintaan telah berubah.', path: path);
+      }
       final status = response.statusCode ?? 0;
       if (status == 401) {
+        if (!authenticated) {
+          throw ApiException(
+            _extractMessage(response.data) ??
+                'Email atau kata sandi tidak valid.',
+            type: ApiErrorType.unauthorized,
+            statusCode: status,
+            path: path,
+          );
+        }
+        invalidateSession();
         await _tokenStorage.clearToken();
         onUnauthorized?.call();
         throw ApiException(

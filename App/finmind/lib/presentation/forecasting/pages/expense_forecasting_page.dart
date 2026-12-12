@@ -7,7 +7,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:finmind/common/widgets/button/basic_app_button.dart';
 import 'package:finmind/common/widgets/finmind_app_bar.dart';
 import 'package:finmind/common/widgets/pill_tag.dart';
-import 'package:finmind/common/widgets/scaffold_with_navbar.dart';
 import 'package:finmind/common/widgets/state_view.dart';
 import 'package:finmind/core/configs/app_constants.dart';
 import 'package:finmind/core/configs/theme/app_colors.dart';
@@ -49,9 +48,6 @@ class ExpenseForecastingPage extends StatefulWidget {
 }
 
 class _ExpenseForecastingPageState extends State<ExpenseForecastingPage> {
-  /// Halaman ini bagian dari tab Wawasan.
-  static const int _currentIndex = 3;
-
   /// Periode yang sedang dilihat (`YYYY-MM`); `null` berarti bulan berjalan.
   String? _selectedMonth;
 
@@ -124,10 +120,12 @@ class _ExpenseForecastingPageState extends State<ExpenseForecastingPage> {
     final prediction = await cubit.predict(targetMonth: month);
     if (!mounted) return;
 
-    if (prediction == null) {
+    if (prediction == null || !prediction.modelStatus.isAvailable) {
       final error = cubit.state.error;
       _showSnackBar(
-        error?.message ?? 'Prediksi gagal dijalankan. Silakan coba lagi.',
+        error?.message ??
+            prediction?.modelStatus.message ??
+            'Prediksi gagal dijalankan. Silakan coba lagi.',
       );
       return;
     }
@@ -155,32 +153,33 @@ class _ExpenseForecastingPageState extends State<ExpenseForecastingPage> {
       MediaQuery.sizeOf(context).width,
     );
 
-    return ScaffoldWithNavBar(
-      currentIndex: _currentIndex,
+    return Scaffold(
       backgroundColor: AppColors.background,
       appBar: const FinMindAppBar.subPage(
         title: 'Expense Forecasting',
         pageIcon: Icons.auto_graph_rounded,
       ),
-      body: ScrollConfiguration(
-        behavior: ScrollConfiguration.of(context).copyWith(
-          scrollbars: false,
-          dragDevices: {PointerDeviceKind.touch, PointerDeviceKind.mouse},
-        ),
-        child: RefreshIndicator(
-          onRefresh: _refresh,
-          color: AppColors.primaryNavy,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(
-              parent: ClampingScrollPhysics(),
+      body: SafeArea(
+        child: ScrollConfiguration(
+          behavior: ScrollConfiguration.of(context).copyWith(
+            scrollbars: false,
+            dragDevices: {PointerDeviceKind.touch, PointerDeviceKind.mouse},
+          ),
+          child: RefreshIndicator(
+            onRefresh: _refresh,
+            color: AppColors.primaryNavy,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: ClampingScrollPhysics(),
+              ),
+              padding: EdgeInsets.fromLTRB(
+                horizontalPad,
+                8.0,
+                horizontalPad,
+                24,
+              ),
+              children: _buildBody(state, activeMonth),
             ),
-            padding: EdgeInsets.fromLTRB(
-              horizontalPad,
-              8.0,
-              horizontalPad,
-              AppConstants.bottomScrollPadding,
-            ),
-            children: _buildBody(state, activeMonth),
           ),
         ),
       ),
@@ -482,6 +481,7 @@ class _ExpenseForecastingPageState extends State<ExpenseForecastingPage> {
     ModelStatus.unavailable => Icons.cloud_off_rounded,
     ModelStatus.disabled => Icons.toggle_off_outlined,
     ModelStatus.invalidInput => Icons.report_gmailerrorred_rounded,
+    ModelStatus.notGenerated => Icons.auto_graph_rounded,
     ModelStatus.unknown => Icons.help_outline_rounded,
   };
 
@@ -1106,6 +1106,7 @@ class _ExpenseForecastingPageState extends State<ExpenseForecastingPage> {
     final isPredicting = state.isPredicting;
     final label = DatePeriod.monthLabel(activeMonth, long: true);
     final isStale = state.isStale;
+    final canGenerate = activeMonth == DatePeriod.currentApiMonth();
 
     return Column(
       key: const ValueKey('forecast-run-section'),
@@ -1113,14 +1114,18 @@ class _ExpenseForecastingPageState extends State<ExpenseForecastingPage> {
       children: [
         BasicAppButton(
           key: const ValueKey('forecast-run-button'),
-          title: isPredicting
+          title: !canGenerate
+              ? 'Arsip prediksi'
+              : isPredicting
               ? 'Menjalankan prediksi...'
               : (isStale ? 'Perbarui Prediksi' : 'Jalankan Prediksi'),
           height: 48,
           backgroundColor: AppColors.primaryNavy,
           icon: isPredicting ? null : Icons.play_circle_outline_rounded,
           iconSize: 18,
-          onPressed: isPredicting ? null : () => unawaited(_runPrediction()),
+          onPressed: isPredicting || !canGenerate
+              ? null
+              : () => unawaited(_runPrediction()),
         ),
         if (isPredicting) ...[
           const SizedBox(height: 10),

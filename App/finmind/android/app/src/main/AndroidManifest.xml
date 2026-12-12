@@ -5,9 +5,10 @@
          perangkat maupun emulator Android. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="finmind"
+        android:label="FinMind"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"
             android:exported="true"

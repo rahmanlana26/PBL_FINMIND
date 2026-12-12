@@ -2,7 +2,6 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:finmind/common/widgets/finmind_app_bar.dart';
 import 'package:finmind/common/widgets/pill_tag.dart';
 import 'package:finmind/common/widgets/scaffold_with_navbar.dart';
 import 'package:finmind/common/widgets/state_view.dart';
@@ -60,7 +59,6 @@ class TransaksiPage extends StatefulWidget {
 }
 
 class _TransaksiPageState extends State<TransaksiPage> {
-  static const int _currentIndex = 1;
   static const String _filterAll = 'Semua';
   static const String _filterExpense = 'Pengeluaran';
   static const String _filterIncome = 'Pemasukan';
@@ -228,14 +226,10 @@ class _TransaksiPageState extends State<TransaksiPage> {
       MediaQuery.sizeOf(context).width,
     );
 
-    return ScaffoldWithNavBar(
-      currentIndex: _currentIndex,
-      backgroundColor: AppColors.background,
-      appBar: const FinMindAppBar(
-        badgeText: AppConstants.defaultSemesterBadge,
-        hasUnreadNotification: true,
-      ),
-      body: BlocBuilder<TransactionCubit, TransactionState>(
+    // Isi tab Transaksi di dalam `MainShell`: AppBar & bilah menu disediakan
+    // shell, jadi halaman ini hanya mengembalikan konten yang dapat digulir.
+    return TabPageSurface(
+      child: BlocBuilder<TransactionCubit, TransactionState>(
         builder: (context, state) {
           final transaksiTampil = _cariLokal(state.transactions);
 

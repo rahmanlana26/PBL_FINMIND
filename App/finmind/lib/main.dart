@@ -9,7 +9,6 @@ import 'package:finmind/core/utils/formatters.dart';
 import 'package:finmind/data/api_client.dart';
 import 'package:finmind/data/backend_connection_checker.dart';
 import 'package:finmind/presentation/choses_mode/pages/root_gate.dart';
-import 'package:finmind/presentation/choses_mode/pages/ui_preview_page.dart';
 import 'package:finmind/presentation/choses_mode/pages/pola_konsumsi_page.dart';
 
 Future<void> main() async {
@@ -70,10 +69,7 @@ class _MyAppState extends State<MyApp> {
         // `RootGate` memilih splash/login/dashboard berdasarkan sesi dan
         // peran pengguna, sehingga tidak ada lagi `home: SplashPage()`.
         home: const RootGate(),
-        routes: {
-          '/ui-preview': (context) => const UiPreviewPage(),
-          '/pola-konsumsi': (context) => const PolaKonsumsiPage(),
-        },
+        routes: {'/pola-konsumsi': (context) => const PolaKonsumsiPage()},
       ),
     );
   }

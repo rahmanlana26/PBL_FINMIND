@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:finmind/core/configs/theme/app_theme.dart';
 import 'package:finmind/common/widgets/charts/dashboard_line_chart.dart';
+import 'package:finmind/common/widgets/quick_action_fab.dart';
 import 'package:finmind/data/api_exception.dart';
 import 'package:finmind/data/models/api_enums.dart';
 import 'package:finmind/data/models/dashboard_summary.dart';
@@ -16,6 +17,8 @@ import 'package:finmind/presentation/bloc/transaction/transaction_change.dart';
 import 'package:finmind/presentation/bloc/transaction/transaction_cubit.dart';
 import 'package:finmind/presentation/choses_mode/pages/dashboard_page.dart';
 import 'package:finmind/presentation/choses_mode/pages/detail_transaksi_page.dart';
+import 'package:finmind/presentation/choses_mode/pages/tambah_pemasukan_page.dart';
+import 'package:finmind/presentation/choses_mode/pages/tambah_pengeluaran_page.dart';
 
 import 'support/fake_repositories.dart';
 
@@ -470,7 +473,7 @@ void main() {
       expect(find.byType(DashboardLineChart), findsOneWidget);
       expect(find.text('Kumulatif harian 1–6 • Oktober 2024'), findsOneWidget);
       // Legenda menegaskan seri proyeksi vs realisasi.
-      expect(find.text('Proyeksi'), findsOneWidget);
+      expect(find.text('Proyeksi'), findsNothing);
       expect(find.text('Realisasi'), findsOneWidget);
     });
 
@@ -547,44 +550,32 @@ void main() {
   });
 
   group('Rincian kategori', () {
-    testWidgets('menampilkan category_breakdown terurut', (tester) async {
+    testWidgets('kartu pengeluaran per kategori tidak lagi tampil di Beranda', (
+      tester,
+    ) async {
+      // Rincian per kategori sudah dihapus dari Beranda sesuai permintaan
+      // desain; datanya tetap tersedia di tab Wawasan. Tes ini menjaga agar
+      // kartu tersebut tidak muncul kembali tanpa sengaja.
       await pumpDashboard(
         tester,
         summary: lengkap(
           categoryBreakdown: [
             kategori(nama: 'Makan Harian Kampus', actual: 750000, share: 60),
-            kategori(nama: 'Transportasi Kampus', actual: 250000, share: 20),
           ],
         ),
       );
 
-      await reveal(tester, find.text('Pengeluaran per Kategori'));
+      await scrollDownTo(tester, find.text('Aktivitas Terakhir'));
 
-      expect(find.text('Makan Harian Kampus'), findsWidgets);
-      expect(find.text('Transportasi Kampus'), findsOneWidget);
-      expect(find.text('Rp 750.000'), findsOneWidget);
-      expect(find.text('Rp 250.000'), findsOneWidget);
-      // Total realisasi kategori.
-      expect(find.text('Rp 1.000.000'), findsOneWidget);
-      expect(find.textContaining('60.0% dari pengeluaran'), findsOneWidget);
-    });
-
-    testWidgets('menampilkan keadaan kosong bila breakdown kosong', (
-      tester,
-    ) async {
-      await pumpDashboard(
-        tester,
-        summary: lengkap(categoryBreakdown: const []),
-      );
-
-      await reveal(tester, find.text('Pengeluaran per Kategori'));
-
-      expect(find.text('Belum ada pengeluaran per kategori'), findsOneWidget);
+      expect(find.text('Pengeluaran per Kategori'), findsNothing);
+      expect(find.text('Belum ada pengeluaran per kategori'), findsNothing);
     });
   });
 
   group('Informasi ML', () {
-    testWidgets('menampilkan proyeksi 7 hari saat model aktif', (tester) async {
+    testWidgets('menampilkan ringkasan rekomendasi dan pintu ke Wawasan', (
+      tester,
+    ) async {
       await pumpDashboard(
         tester,
         summary: lengkap(
@@ -593,11 +584,11 @@ void main() {
         ),
       );
 
-      await reveal(tester, find.text('Financial Insights'));
+      await reveal(tester, find.text('Rekomendasi Keuangan'));
 
-      expect(find.text('Proyeksi Pengeluaran 7 Hari'), findsOneWidget);
-      expect(find.text('Rp 310.000'), findsOneWidget);
-      expect(find.text('FORECASTING'), findsOneWidget);
+      expect(find.text('Selengkapnya'), findsOneWidget);
+      expect(find.text('Rp 310.000'), findsNothing);
+      expect(find.text('FORECASTING'), findsNothing);
     });
 
     testWidgets('tidak menampilkan angka saat model tidak tersedia', (
@@ -611,18 +602,15 @@ void main() {
         ),
       );
 
-      await reveal(tester, find.text('Financial Insights'));
+      await reveal(tester, find.text('Rekomendasi Keuangan'));
 
       // Angka proyeksi tidak boleh muncul sebagai hasil yang sah.
       expect(find.text('Rp 310.000'), findsNothing);
-      expect(
-        find.textContaining('Layanan prediksi tidak dapat dihubungi'),
-        findsOneWidget,
-      );
+      expect(find.text('Selengkapnya'), findsOneWidget);
       expect(find.text('Proyeksi Saldo Akhir Bulan'), findsNothing);
     });
 
-    testWidgets('menampilkan alasan saat riwayat belum mencukupi', (
+    testWidgets('rekomendasi tetap tersedia saat riwayat ML belum cukup', (
       tester,
     ) async {
       await pumpDashboard(
@@ -633,15 +621,12 @@ void main() {
         ),
       );
 
-      await reveal(tester, find.text('Financial Insights'));
+      await reveal(tester, find.text('Rekomendasi Keuangan'));
 
-      expect(
-        find.textContaining('Riwayat transaksi belum mencapai 28 hari'),
-        findsOneWidget,
-      );
+      expect(find.text('Utamakan kebutuhan harianmu'), findsOneWidget);
     });
 
-    testWidgets('menampilkan usage_warning bila dikirim backend', (
+    testWidgets('menyembunyikan peringatan teknis model dari Beranda', (
       tester,
     ) async {
       await pumpDashboard(
@@ -652,10 +637,10 @@ void main() {
         ),
       );
 
-      await reveal(tester, find.text('Peringatan Model'));
+      await reveal(tester, find.text('Rekomendasi Keuangan'));
 
-      expect(find.text('Peringatan Model'), findsOneWidget);
-      expect(find.textContaining('belum mengungguli baseline'), findsOneWidget);
+      expect(find.text('Peringatan Model'), findsNothing);
+      expect(find.textContaining('belum mengungguli baseline'), findsNothing);
     });
 
     testWidgets('menandai prediction_state stale', (tester) async {
@@ -685,7 +670,7 @@ void main() {
         summary: lengkap(predictionState: PredictionState.fresh),
       );
 
-      await reveal(tester, find.text('Financial Insights'));
+      await reveal(tester, find.text('Rekomendasi Keuangan'));
 
       expect(find.text('Data prediksi perlu diperbarui'), findsNothing);
       expect(find.text('Peringatan Model'), findsNothing);
@@ -694,16 +679,59 @@ void main() {
     testWidgets('status risiko mengikuti real_risk_status', (tester) async {
       await pumpDashboard(
         tester,
-        summary: lengkap(riskStatus: RiskStatus.overbudget),
+        summary: lengkap(
+          riskStatus: RiskStatus.overbudget,
+          currentExpense: 2500000,
+        ),
       );
 
       await reveal(tester, find.text('Anggaran Bulan Ini'));
 
-      expect(
-        find.text('Status Risiko Keuangan: Melebihi Anggaran'),
-        findsOneWidget,
-      );
+      expect(find.text('Pengeluaran melewati anggaran'), findsOneWidget);
       expect(find.text('Melebihi Anggaran'), findsWidgets);
+    });
+  });
+
+  group('Aksi cepat transaksi', () {
+    testWidgets('tombol + membuka pilihan pemasukan dan pengeluaran', (
+      tester,
+    ) async {
+      await pumpDashboard(tester, summary: lengkap());
+
+      // Tombol mengapung selalu tersedia di Beranda.
+      expect(find.byKey(QuickActionFab.buttonKey), findsOneWidget);
+
+      await tester.tap(find.byKey(QuickActionFab.buttonKey));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(QuickActionFab.incomeOptionKey), findsOneWidget);
+      expect(find.byKey(QuickActionFab.expenseOptionKey), findsOneWidget);
+    });
+
+    testWidgets('memilih Pemasukan membuka halaman TambahPemasukanPage', (
+      tester,
+    ) async {
+      await pumpDashboard(tester, summary: lengkap());
+
+      await tester.tap(find.byKey(QuickActionFab.buttonKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(QuickActionFab.incomeOptionKey));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(TambahPemasukanPage), findsOneWidget);
+    });
+
+    testWidgets('memilih Pengeluaran membuka halaman TambahPengeluaranPage', (
+      tester,
+    ) async {
+      await pumpDashboard(tester, summary: lengkap());
+
+      await tester.tap(find.byKey(QuickActionFab.buttonKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(QuickActionFab.expenseOptionKey));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(TambahPengeluaranPage), findsOneWidget);
     });
   });
 
@@ -719,6 +747,25 @@ void main() {
       expect(repo.fetchCalls, 1);
       expect(cubit.state.summary?.targetMonth, '2024-10');
       expect(find.text('Oktober 2024'), findsWidgets);
+      expect(find.text('Ganti'), findsNothing);
+
+      final periodButton = find.byKey(
+        const ValueKey('dashboard-period-picker'),
+      );
+      await tester.tap(periodButton);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DatePickerDialog), findsNothing);
+      expect(find.text('Pilih bulan ringkasan'), findsOneWidget);
+      expect(find.text('2024'), findsOneWidget);
+      expect(find.text('Oktober'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('dashboard-month-9')));
+      await tester.tap(find.byKey(const ValueKey('dashboard-month-confirm')));
+      await tester.pumpAndSettle();
+
+      expect(repo.lastTargetMonth, '2024-09');
+      expect(repo.fetchCalls, 2);
     });
 
     testWidgets('mengganti periode memakai selectMonth dan YYYY-MM', (

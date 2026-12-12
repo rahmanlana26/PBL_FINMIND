@@ -94,6 +94,58 @@ class FakeTokenStorage implements TokenStorage {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// [HttpClientAdapter] palsu yang memilih respons berdasarkan **path** request.
+///
+/// [FakeResponseAdapter] hanya membalas satu respons tetap, sehingga alur yang
+/// membutuhkan beberapa endpoint berurutan (mis. `login` → `me` → `logout`)
+/// tidak dapat diuji dengannya. Adapter ini mencocokkan `options.path` dengan
+/// kunci pada [responses] dan memakai [fallback] bila tidak ada yang cocok.
+///
+/// Semua request dicatat pada [requestPaths] agar tes dapat memastikan
+/// endpoint mana saja yang benar-benar dipanggil.
+class RoutingResponseAdapter implements HttpClientAdapter {
+  RoutingResponseAdapter({
+    required this.responses,
+    this.fallback,
+    this.statusCode = 200,
+  });
+
+  /// Respons per path, mis. `{'/api/auth/me': {...}}`.
+  final Map<String, Object?> responses;
+
+  /// Respons untuk path yang tidak terdaftar; `null` berarti body kosong.
+  final Object? fallback;
+
+  final int statusCode;
+
+  /// Path setiap request, berurutan.
+  final List<String> requestPaths = [];
+
+  /// Request terakhir yang diterima adapter.
+  RequestOptions? lastRequest;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    lastRequest = options;
+    requestPaths.add(options.path);
+    final body = responses[options.path] ?? fallback;
+    return ResponseBody.fromString(
+      body == null ? '' : jsonEncode(body),
+      statusCode,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
 /// Membangun [ApiClient] dengan adapter palsu dan token default `token-uji`.
 ApiClient buildTestApiClient({
   required HttpClientAdapter adapter,

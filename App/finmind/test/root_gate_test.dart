@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:finmind/core/configs/theme/app_theme.dart';
@@ -24,6 +24,7 @@ void main() {
     AuthSessionBinder? binder,
     FakeTokenStorage? tokenStorage,
     void Function()? onUnauthorized,
+    Duration? splashDuration = Duration.zero,
   }) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -47,7 +48,7 @@ void main() {
             data: const MediaQueryData(size: Size(390, 844)),
             child: child ?? const SizedBox.shrink(),
           ),
-          home: const RootGate(),
+          home: RootGate(splashDuration: splashDuration),
         ),
       ),
     );
@@ -66,9 +67,32 @@ void main() {
       // sehingga splash yang tampil, bukan login.
       await tester.pump();
       expect(find.byType(SplashPage), findsOneWidget);
-      expect(find.text('Mulai Sekarang'), findsOneWidget);
+      // Splash tidak lagi memuat tombol maupun indikator titik tiga: pengguna
+      // dibiarkan menunggu jeda singkat sebelum diarahkan otomatis.
+      expect(find.text('Mulai Sekarang'), findsNothing);
+      expect(find.text('FinMind'), findsOneWidget);
 
       await tester.pumpAndSettle();
+    });
+
+    testWidgets('splash ditahan minimal SplashPage.minimumDisplayDuration', (
+      tester,
+    ) async {
+      // Memakai jeda produksi (bukan `Duration.zero`) untuk membuktikan splash
+      // benar-benar ditahan sebelum berpindah ke halaman login.
+      await pumpApp(tester, splashDuration: SplashPage.minimumDisplayDuration);
+
+      // Meski pemeriksaan sesi langsung selesai, splash tetap tampil sampai
+      // jeda minimum habis agar tidak terasa berkedip.
+      await tester.pump();
+      expect(find.byType(SplashPage), findsOneWidget);
+
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(SplashPage), findsOneWidget);
+
+      await tester.pump(SplashPage.minimumDisplayDuration);
+      await tester.pumpAndSettle();
+      expect(find.byType(LoginPage), findsOneWidget);
     });
 
     testWidgets('tanpa token pengguna diarahkan ke halaman login', (
@@ -77,9 +101,9 @@ void main() {
       await pumpApp(tester);
       await tester.pumpAndSettle();
 
-      // TokenStorage palsu kosong → tidak ada request `me()`.
+      // TokenStorage palsu kosong â†’ tidak ada request `me()`.
       expect(find.byType(LoginPage), findsOneWidget);
-      expect(find.byKey(LoginPage.nimFieldKey), findsOneWidget);
+      expect(find.byKey(LoginPage.emailFieldKey), findsOneWidget);
       expect(find.byType(DashboardPage), findsNothing);
     });
 
@@ -92,7 +116,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // `me()` membalas 401 → AuthCubit menjadi unauthenticated.
+      // `me()` membalas 401 â†’ AuthCubit menjadi unauthenticated.
       expect(find.byType(LoginPage), findsOneWidget);
       expect(find.byType(DashboardPage), findsNothing);
     });
@@ -124,7 +148,7 @@ void main() {
               data: const MediaQueryData(size: Size(390, 844)),
               child: child ?? const SizedBox.shrink(),
             ),
-            home: const RootGate(),
+            home: const RootGate(splashDuration: Duration.zero),
           ),
         ),
       );
@@ -166,7 +190,7 @@ void main() {
               data: const MediaQueryData(size: Size(390, 844)),
               child: child ?? const SizedBox.shrink(),
             ),
-            home: const RootGate(),
+            home: const RootGate(splashDuration: Duration.zero),
           ),
         ),
       );
@@ -175,7 +199,10 @@ void main() {
       // Mulai dari halaman login (tidak ada token tersimpan).
       expect(find.byType(LoginPage), findsOneWidget);
 
-      await tester.enterText(find.byKey(LoginPage.nimFieldKey), '244107020195');
+      await tester.enterText(
+        find.byKey(LoginPage.emailFieldKey),
+        'arya.ramadhan@finmind.app',
+      );
       await tester.enterText(find.byKey(LoginPage.passwordFieldKey), 'rahasia');
       await tester.tap(find.byKey(LoginPage.submitButtonKey));
       await tester.pumpAndSettle();
@@ -214,7 +241,7 @@ void main() {
               data: const MediaQueryData(size: Size(390, 844)),
               child: child ?? const SizedBox.shrink(),
             ),
-            home: const RootGate(),
+            home: const RootGate(splashDuration: Duration.zero),
           ),
         ),
       );
@@ -230,3 +257,4 @@ void main() {
     });
   });
 }
+

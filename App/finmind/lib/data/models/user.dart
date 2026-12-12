@@ -8,28 +8,36 @@ import 'package:finmind/data/models/api_enums.dart';
 /// {
 ///   "id": 1,
 ///   "nim": "244107020195",
+///   "email": "arya.ramadhan@finmind.app",
 ///   "nama": "Arya Ramadhan",
 ///   "role": "mahasiswa",
 ///   "created_at": "2024-10-01T08:30:00"
 /// }
 /// ```
 ///
-/// Nama field sengaja mengikuti API (`nim`, `nama`, `created_at`) agar tidak
-/// perlu mapper tambahan; UI boleh memberi label sendiri.
+/// Nama field sengaja mengikuti API (`nim`, `email`, `nama`, `created_at`) agar
+/// tidak perlu mapper tambahan; UI boleh memberi label sendiri.
+///
+/// **Kredensial login adalah [email].** [nim] hanya identitas akademik dan boleh
+/// kosong untuk akun yang tidak memilikinya (mis. admin).
 class User extends Equatable {
   const User({
     required this.id,
-    required this.nim,
+    required this.email,
     required this.nama,
     required this.role,
+    this.nim,
     this.createdAt,
   });
 
   /// Primary key pengguna.
   final int id;
 
-  /// NIM atau username login.
-  final String nim;
+  /// NIM akademik; `null` bila akun tidak memiliki NIM.
+  final String? nim;
+
+  /// Email login yang dipakai pengguna untuk masuk.
+  final String email;
 
   /// Nama lengkap yang ditampilkan.
   final String nama;
@@ -64,42 +72,60 @@ class User extends Equatable {
   factory User.fromJson(Map<String, dynamic> json) {
     return User(
       id: (json['id'] as num).toInt(),
-      nim: (json['nim'] as String?)?.trim() ?? '',
+      nim: _emptyToNull(json['nim']),
+      email: (json['email'] as String?)?.trim() ?? '',
       nama: (json['nama'] as String?)?.trim() ?? '',
       role: UserRole.parse(json['role'] as String?),
       createdAt: _parseDateTime(json['created_at']),
     );
   }
 
-  /// Body untuk `POST /api/users` (`UserCreate`), disediakan agar pengiriman
-  /// data pengguna baru memakai nama field API yang benar.
+  /// Body untuk `POST /api/dashboard/admin/users` (`UserCreate`).
+  ///
+  /// `email` adalah kredensial login sehingga wajib; `nim` hanya identitas
+  /// akademik dan boleh dikosongkan.
   static Map<String, dynamic> toCreateJson({
-    required String nim,
+    required String email,
     required String password,
     required String nama,
     UserRole role = UserRole.mahasiswa,
+    String? nim,
   }) {
+    final cleanNim = nim?.trim() ?? '';
     return {
-      'nim': nim.trim(),
+      'email': email.trim().toLowerCase(),
       'password': password,
       'nama': nama.trim(),
       'role': role.apiValue,
+      if (cleanNim.isNotEmpty) 'nim': cleanNim,
     };
   }
 
   Map<String, dynamic> toJson() => {
     'id': id,
     'nim': nim,
+    'email': email,
     'nama': nama,
     'role': role.apiValue,
     'created_at': createdAt?.toIso8601String(),
   };
 
   @override
-  List<Object?> get props => [id, nim, nama, role, createdAt];
+  List<Object?> get props => [id, nim, email, nama, role, createdAt];
 
   @override
-  String toString() => 'User(id: $id, nim: $nim, nama: $nama, role: $role)';
+  String toString() =>
+      'User(id: $id, email: $email, nama: $nama, role: $role)';
+}
+
+/// `null`/string kosong menjadi `null`, selain itu dipangkas.
+///
+/// Dipakai untuk kolom opsional seperti `nim` agar UI tidak perlu membedakan
+/// "tidak ada" dari "string kosong".
+String? _emptyToNull(Object? value) {
+  if (value is! String) return null;
+  final clean = value.trim();
+  return clean.isEmpty ? null : clean;
 }
 
 /// Mengurai `created_at`/`updated_at` backend.

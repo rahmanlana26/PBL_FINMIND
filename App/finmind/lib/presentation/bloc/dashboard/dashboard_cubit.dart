@@ -167,4 +167,9 @@ class DashboardCubit extends Cubit<DashboardState> {
     await disposeChangesSubscription();
     return super.close();
   }
+
+  @override
+  void emit(DashboardState state) {
+    if (!isClosed) super.emit(state);
+  }
 }

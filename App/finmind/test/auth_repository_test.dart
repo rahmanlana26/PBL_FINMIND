@@ -9,6 +9,7 @@ import 'support/fake_api.dart';
 
 Map<String, dynamic> _loginBody({
   String nim = '244107020195',
+  String email = 'arya.ramadhan@finmind.app',
   String nama = 'Arya Ramadhan',
   String role = 'mahasiswa',
   String token = 'jwt-abc',
@@ -19,6 +20,7 @@ Map<String, dynamic> _loginBody({
   'user': {
     'id': 1,
     'nim': nim,
+    'email': email,
     'nama': nama,
     'role': role,
     'created_at': '2024-10-01T08:30:00',
@@ -27,7 +29,7 @@ Map<String, dynamic> _loginBody({
 
 void main() {
   group('AuthRepository.login', () {
-    test('mengirim body nim+password ke /api/auth/login tanpa token', () async {
+    test('mengirim body email+password ke /api/auth/login tanpa token', () async {
       final adapter = FakeResponseAdapter.ok(_loginBody());
       final tokenStorage = FakeTokenStorage();
       final repository = AuthRepository(
@@ -38,12 +40,19 @@ void main() {
         tokenStorage: tokenStorage,
       );
 
-      await repository.login(nim: '  244107020195  ', password: 'rahasia');
+      await repository.login(
+        email: '  Arya.Ramadhan@FinMind.app  ',
+        password: 'rahasia',
+      );
 
       final request = adapter.lastRequest!;
       expect(request.path, ApiEndpoints.login);
       expect(request.method, 'POST');
-      expect(request.data, {'nim': '244107020195', 'password': 'rahasia'});
+      // Email dinormalkan (dipangkas + huruf kecil) seperti backend.
+      expect(request.data, {
+        'email': 'arya.ramadhan@finmind.app',
+        'password': 'rahasia',
+      });
       expect(request.headers.containsKey('Authorization'), isFalse);
     });
 
@@ -58,17 +67,22 @@ void main() {
         tokenStorage: tokenStorage,
       );
 
-      final response = await repository.login(nim: '1', password: 'p');
+      final response = await repository.login(
+        email: 'arya@finmind.app',
+        password: 'p',
+      );
 
       expect(response.accessToken, 'jwt-xyz');
-      expect(response.user.nim, '244107020195');
+      expect(response.user.email, 'arya.ramadhan@finmind.app');
       expect(response.role, UserRole.mahasiswa);
       expect(await tokenStorage.readToken(), 'jwt-xyz');
       expect(await repository.hasSession(), isTrue);
     });
 
     test('role admin terbaca dan redirect_url bukan route Flutter', () async {
-      final adapter = FakeResponseAdapter.ok(_loginBody(role: 'admin'));
+      final adapter = FakeResponseAdapter.ok(
+        _loginBody(email: 'admin@finmind.app', role: 'admin'),
+      );
       final tokenStorage = FakeTokenStorage();
       final repository = AuthRepository(
         apiClient: buildTestApiClient(
@@ -78,7 +92,10 @@ void main() {
         tokenStorage: tokenStorage,
       );
 
-      final response = await repository.login(nim: 'admin', password: 'p');
+      final response = await repository.login(
+        email: 'admin@finmind.app',
+        password: 'p',
+      );
 
       expect(response.isAdmin, isTrue);
       expect(response.user.role, UserRole.admin);
@@ -88,7 +105,7 @@ void main() {
     test('401 melempar ApiException dengan pesan detail backend', () async {
       final adapter = FakeResponseAdapter.error(
         401,
-        'NIM atau password tidak valid.',
+        'Email atau password tidak valid.',
       );
       final tokenStorage = FakeTokenStorage();
       final repository = AuthRepository(
@@ -100,7 +117,7 @@ void main() {
       );
 
       await expectLater(
-        repository.login(nim: '1', password: 'salah'),
+        repository.login(email: 'arya@finmind.app', password: 'salah'),
         throwsA(
           isA<ApiException>()
               .having((e) => e.type, 'type', ApiErrorType.unauthorized)
@@ -108,7 +125,7 @@ void main() {
               .having(
                 (e) => e.message,
                 'message',
-                'NIM atau password tidak valid.',
+                'Email atau password tidak valid.',
               ),
         ),
       );
@@ -129,7 +146,7 @@ void main() {
       );
 
       await expectLater(
-        repository.login(nim: '1', password: 'p'),
+        repository.login(email: 'arya@finmind.app', password: 'p'),
         throwsA(
           isA<ApiException>().having(
             (e) => e.type,
@@ -154,7 +171,7 @@ void main() {
         );
 
         await expectLater(
-          repository.login(nim: '1', password: 'p'),
+          repository.login(email: 'arya@finmind.app', password: 'p'),
           throwsA(
             isA<ApiException>().having(
               (e) => e.type,

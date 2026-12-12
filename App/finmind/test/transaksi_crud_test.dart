@@ -294,7 +294,7 @@ void main() {
 
       final dashboardAwal = dashboardRepo.fetchCalls;
       final budgetAwal = budgetRepo.fetchAllCalls;
-      final mlAwal = mlRepo.predictCalls;
+      final mlAwal = mlRepo.fetchCalls;
 
       final perubahan = <TransactionChange>[];
       final sub = notifier.stream.listen(perubahan.add);
@@ -322,7 +322,8 @@ void main() {
       ]);
       expect(dashboardRepo.fetchCalls, greaterThan(dashboardAwal));
       expect(budgetRepo.fetchAllCalls, greaterThan(budgetAwal));
-      expect(mlRepo.predictCalls, greaterThan(mlAwal));
+      expect(mlRepo.fetchCalls, greaterThan(mlAwal));
+      expect(mlRepo.predictCalls, 0);
     });
 
     test('cubit yang belum dimuat tidak ikut memanggil API', () async {

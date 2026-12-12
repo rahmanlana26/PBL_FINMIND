@@ -1,3 +1,4 @@
+import 'package:finmind/core/utils/date_period.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:finmind/data/api_exception.dart';
@@ -50,21 +51,24 @@ void main() {
       expect(statuses, [MlStatus.loading, MlStatus.success]);
     });
 
-    test('tanpa targetMonth memakai bulan berjalan lewat predict()', () async {
-      final repo = FakeMlRepository();
-      final cubit = MlCubit(mlRepository: repo);
+    test(
+      'tanpa targetMonth memakai bulan berjalan lewat GET snapshot',
+      () async {
+        final repo = FakeMlRepository();
+        final cubit = MlCubit(mlRepository: repo);
 
-      await cubit.loadPrediction();
+        await cubit.loadPrediction();
 
-      expect(repo.predictCalls, 1);
-      expect(repo.fetchCalls, 0);
-      expect(repo.lastTargetMonth, isNull);
-      expect(cubit.state.targetMonth, isNull);
-    });
+        expect(repo.predictCalls, 0);
+        expect(repo.fetchCalls, 1);
+        expect(repo.lastTargetMonth, isNull);
+        expect(cubit.state.targetMonth, DatePeriod.currentApiMonth());
+      },
+    );
 
     test('kegagalan jaringan menjadi failure + error', () async {
       final cubit = MlCubit(
-        mlRepository: FakeMlRepository(predictError: kNetworkError),
+        mlRepository: FakeMlRepository(fetchError: kNetworkError),
       );
 
       await cubit.loadPrediction();
@@ -77,7 +81,7 @@ void main() {
 
     test('401 ditandai sessionExpired', () async {
       final cubit = MlCubit(
-        mlRepository: FakeMlRepository(predictError: kUnauthorizedError),
+        mlRepository: FakeMlRepository(fetchError: kUnauthorizedError),
       );
 
       await cubit.loadPrediction();
@@ -183,15 +187,15 @@ void main() {
   });
 
   group('MlCubit.refresh & auto-refresh', () {
-    test('refresh tanpa periode memakai predict()', () async {
+    test('refresh tanpa periode membaca snapshot', () async {
       final repo = FakeMlRepository();
       final cubit = MlCubit(mlRepository: repo);
       await cubit.loadPrediction();
 
       await cubit.refresh();
 
-      expect(repo.predictCalls, 2);
-      expect(repo.fetchCalls, 0);
+      expect(repo.fetchCalls, 2);
+      expect(repo.predictCalls, 0);
     });
 
     test('refresh dengan periode memakai snapshot tersimpan', () async {
@@ -211,7 +215,7 @@ void main() {
       final cubit = MlCubit(mlRepository: repo);
       await cubit.loadPrediction();
 
-      repo.predictError = kNetworkError;
+      repo.fetchError = kNetworkError;
       await cubit.refresh();
 
       expect(cubit.state.status, MlStatus.success);
@@ -225,7 +229,7 @@ void main() {
       final cubit = MlCubit(mlRepository: repo, changeNotifier: notifier);
       addTearDown(cubit.close);
       await cubit.loadPrediction();
-      expect(repo.predictCalls, 1);
+      expect(repo.fetchCalls, 1);
 
       notifier.notify(
         const TransactionChange(kind: TransactionChangeKind.updated),
@@ -233,7 +237,7 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       await Future<void>.delayed(Duration.zero);
 
-      expect(repo.predictCalls, 2);
+      expect(repo.fetchCalls, 2);
     });
 
     test('tidak memuat ulang bila prediksi belum pernah dimuat', () async {
@@ -267,12 +271,12 @@ void main() {
       );
       await Future<void>.delayed(Duration.zero);
 
-      expect(repo.predictCalls, 1);
+      expect(repo.fetchCalls, 1);
     });
 
     test('clearError mengosongkan pesan kesalahan', () async {
       final cubit = MlCubit(
-        mlRepository: FakeMlRepository(predictError: kNetworkError),
+        mlRepository: FakeMlRepository(fetchError: kNetworkError),
       );
       await cubit.loadPrediction();
       expect(cubit.state.error, isNotNull);

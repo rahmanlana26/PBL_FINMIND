@@ -3,11 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:finmind/common/widgets/button/basic_app_button.dart';
-import 'package:finmind/common/widgets/cards/insight_card.dart';
+import 'package:finmind/common/widgets/cards/financial_recommendation_card.dart';
 import 'package:finmind/common/widgets/charts/dashboard_line_chart.dart';
-import 'package:finmind/common/widgets/finmind_app_bar.dart';
 import 'package:finmind/common/widgets/pill_tag.dart';
+import 'package:finmind/common/widgets/quick_action_fab.dart';
 import 'package:finmind/common/widgets/scaffold_with_navbar.dart';
 import 'package:finmind/common/widgets/state_view.dart';
 import 'package:finmind/core/configs/app_constants.dart';
@@ -16,20 +15,16 @@ import 'package:finmind/core/utils/date_period.dart';
 import 'package:finmind/core/utils/formatters.dart';
 import 'package:finmind/data/models/api_enums.dart';
 import 'package:finmind/data/models/dashboard_summary.dart';
-import 'package:finmind/data/models/ml_prediction.dart';
 import 'package:finmind/data/models/transaction.dart';
 import 'package:finmind/presentation/bloc/auth/auth_cubit.dart';
 import 'package:finmind/presentation/bloc/dashboard/dashboard_cubit.dart';
 import 'package:finmind/presentation/bloc/dashboard/dashboard_state.dart';
-import 'package:finmind/presentation/forecasting/pages/expense_forecasting_page.dart';
 import 'package:finmind/presentation/helpers/dashboard_view.dart';
 import 'package:finmind/presentation/helpers/transaksi_view.dart';
 
 import 'detail_transaksi_page.dart';
-import 'rekomendasi_keuangan_page.dart';
 import 'tambah_pemasukan_page.dart';
 import 'tambah_pengeluaran_page.dart';
-import 'transaksi_page.dart';
 
 /// Halaman Beranda FinMind.
 ///
@@ -49,8 +44,6 @@ class DashboardPage extends StatefulWidget {
 }
 
 class _DashboardPageState extends State<DashboardPage> {
-  static const int _currentIndex = 0;
-
   /// Bulan yang sedang diminta; `null` berarti bulan berjalan.
   ///
   /// Disimpan di widget agar tombol periode tetap menampilkan bulan yang
@@ -58,6 +51,18 @@ class _DashboardPageState extends State<DashboardPage> {
   String? _selectedMonth;
   bool _isBalanceVisible = true;
   bool _hasRequestedInitialLoad = false;
+
+  /// Referensi `MainShell` yang menampung halaman ini.
+  ///
+  /// Disimpan pada [didChangeDependencies] karena pencarian ancestor di
+  /// [dispose] tidak lagi aman (element sudah tidak aktif).
+  MainShellState? _shell;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _shell = MainShell.maybeOf(context);
+  }
 
   @override
   void initState() {
@@ -71,30 +76,38 @@ class _DashboardPageState extends State<DashboardPage> {
       if (!mounted || _hasRequestedInitialLoad) return;
       _hasRequestedInitialLoad = true;
       unawaited(context.read<DashboardCubit?>()?.load());
+      // AppBar kini milik `MainShell`; daftarkan lembar notifikasi ML agar
+      // tombol notifikasi di sana membuka isi yang sebenarnya.
+      _shell?.registerNotificationHandler(0, _handleNotificationTap);
     });
+  }
+
+  @override
+  void dispose() {
+    _shell?.unregisterNotificationHandler(0, _handleNotificationTap);
+    super.dispose();
+  }
+
+  /// Aksi tombol notifikasi untuk tab Beranda.
+  void _handleNotificationTap() {
+    final cubit = context.read<DashboardCubit?>();
+    _showMlNoticeSheet(cubit?.state.summary);
   }
 
   // ── Navigasi & aksi ────────────────────────────────────────────────────
 
+  /// Berpindah ke tab Wawasan di dalam `MainShell`.
+  ///
+  /// Sebelumnya halaman ini didorong sebagai route baru, sehingga bilah menu
+  /// ikut beranimasi dan `DashboardPage` tetap hidup di belakangnya. Sekarang
+  /// tab hanya berganti isi.
   void _openInsightsPage() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const RekomendasiKeuanganPage()),
-    );
+    MainShell.maybeOf(context)?.selectTab(3);
   }
 
-  void _openForecastingPage() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const ExpenseForecastingPage()),
-    );
-  }
-
+  /// Berpindah ke tab Transaksi di dalam `MainShell`.
   void _openTransaksiPage() {
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (context) => const TransaksiPage()),
-    );
+    MainShell.maybeOf(context)?.selectTab(1);
   }
 
   void _openDetailTransaksi(Transaction transaksi) {
@@ -103,6 +116,22 @@ class _DashboardPageState extends State<DashboardPage> {
       MaterialPageRoute(
         builder: (_) => DetailTransaksiPage(transaksi: transaksi),
       ),
+    );
+  }
+
+  /// Membuka formulir pemasukan dari pop-up tombol `+`.
+  void _openTambahPemasukan() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const TambahPemasukanPage()),
+    );
+  }
+
+  /// Membuka formulir pengeluaran dari pop-up tombol `+`.
+  void _openTambahPengeluaran() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const TambahPengeluaranPage()),
     );
   }
 
@@ -127,7 +156,10 @@ class _DashboardPageState extends State<DashboardPage> {
     if (cubit == null) return;
 
     final now = DateTime.now();
-    final rawMonth = _selectedMonth;
+    final rawMonth =
+        cubit.state.summary?.targetMonth ??
+        _selectedMonth ??
+        cubit.state.targetMonth;
     final activeMonth = rawMonth != null && DatePeriod.isValidMonth(rawMonth)
         ? rawMonth
         : DatePeriod.currentApiMonth();
@@ -136,17 +168,124 @@ class _DashboardPageState extends State<DashboardPage> {
         DateTime(now.year, now.month);
     final thisMonth = DateTime(now.year, now.month);
 
-    final picked = await showDatePicker(
+    final initial = initialMonth.isAfter(thisMonth) ? thisMonth : initialMonth;
+    var year = initial.year < 2020 ? 2020 : initial.year;
+    var selectedMonth = initial.month;
+    final month = await showDialog<String>(
       context: context,
-      initialDate: initialMonth.isAfter(thisMonth) ? thisMonth : initialMonth,
-      firstDate: DateTime(2020, 1),
-      lastDate: thisMonth,
-      helpText: 'Pilih periode ringkasan',
-      fieldLabelText: 'Bulan',
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, updateSelection) => AlertDialog(
+          title: const Text('Pilih bulan ringkasan'),
+          scrollable: true,
+          content: SizedBox(
+            width: 320,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    IconButton(
+                      tooltip: 'Tahun sebelumnya',
+                      onPressed: year > 2020
+                          ? () => updateSelection(() => year--)
+                          : null,
+                      icon: const Icon(Icons.chevron_left_rounded),
+                    ),
+                    Text(
+                      '$year',
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Tahun berikutnya',
+                      onPressed: year < now.year
+                          ? () => updateSelection(() {
+                              year++;
+                              if (year == now.year &&
+                                  selectedMonth > now.month) {
+                                selectedMonth = now.month;
+                              }
+                            })
+                          : null,
+                      icon: const Icon(Icons.chevron_right_rounded),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                for (var row = 0; row < 4; row++)
+                  Row(
+                    children: [
+                      for (
+                        var number = row * 3 + 1;
+                        number <= row * 3 + 3;
+                        number++
+                      )
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.all(4),
+                            child: TextButton(
+                              key: ValueKey('dashboard-month-$number'),
+                              onPressed: year == now.year && number > now.month
+                                  ? null
+                                  : () => updateSelection(
+                                      () => selectedMonth = number,
+                                    ),
+                              style: TextButton.styleFrom(
+                                minimumSize: const Size(0, 48),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 2,
+                                  vertical: 10,
+                                ),
+                                backgroundColor: number == selectedMonth
+                                    ? AppColors.primarySoft
+                                    : null,
+                                foregroundColor: AppColors.primaryDark,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              child: Text(
+                                DatePeriod.monthLabel(
+                                  DatePeriod.toApiMonth(DateTime(year, number)),
+                                  long: true,
+                                ).split(' ').first,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: number == selectedMonth
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              key: const ValueKey('dashboard-month-confirm'),
+              onPressed: () => Navigator.pop(
+                dialogContext,
+                DatePeriod.toApiMonth(DateTime(year, selectedMonth)),
+              ),
+              child: const Text('Pilih'),
+            ),
+          ],
+        ),
+      ),
     );
-    if (picked == null || !mounted) return;
+    if (month == null || !mounted) return;
 
-    final month = DatePeriod.toApiMonth(picked);
     setState(() => _selectedMonth = month);
     await cubit.selectMonth(month);
   }
@@ -162,33 +301,53 @@ class _DashboardPageState extends State<DashboardPage> {
       MediaQuery.sizeOf(context).width,
     );
 
-    return ScaffoldWithNavBar(
-      currentIndex: _currentIndex,
-      backgroundColor: AppColors.background,
-      appBar: FinMindAppBar(
-        badgeText: AppConstants.defaultSemesterBadge,
-        onNotificationTap: () => _showMlNoticeSheet(summary),
-      ),
-      body: RefreshIndicator(
-        onRefresh: _refresh,
-        color: AppColors.primary,
-        child: ScrollConfiguration(
-          behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(
-              horizontalPad,
-              8.0,
-              horizontalPad,
-              AppConstants.bottomScrollPadding,
+    // Halaman ini adalah isi tab Beranda di dalam `MainShell`: AppBar dan bilah
+    // menu disediakan shell, jadi di sini hanya konten yang dapat digulir.
+    //
+    // Tombol `+` mengapung di atas daftar (gaya WhatsApp) dan menjadi satu-
+    // satunya pintu masuk untuk mencatat pemasukan/pengeluaran, menggantikan
+    // baris dua tombol yang sebelumnya menempel di bawah halaman.
+    return TabPageSurface(
+      child: Stack(
+        children: [
+          RefreshIndicator(
+            onRefresh: _refresh,
+            color: AppColors.primary,
+            child: ScrollConfiguration(
+              behavior: ScrollConfiguration.of(context)
+                  .copyWith(scrollbars: false),
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(
+                  horizontalPad,
+                  8.0,
+                  horizontalPad,
+                  // Ruang ekstra agar kartu terakhir tidak tertutup tombol
+                  // mengapung dan bilah menu.
+                  AppConstants.bottomScrollPadding + 72,
+                ),
+                children: [
+                  _buildGreetingHeader(summary),
+                  const SizedBox(height: 16),
+                  ..._buildBody(state, summary),
+                ],
+              ),
             ),
-            children: [
-              _buildGreetingHeader(summary),
-              const SizedBox(height: 16),
-              ..._buildBody(state, summary),
-            ],
           ),
-        ),
+          Positioned(
+            right: horizontalPad - 4,
+            bottom: 12,
+            child: QuickActionFab(
+              onSelect: (isIncome) {
+                if (isIncome) {
+                  _openTambahPemasukan();
+                  return;
+                }
+                _openTambahPengeluaran();
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -227,22 +386,16 @@ class _DashboardPageState extends State<DashboardPage> {
 
     if (DashboardView.isEmptyPeriod(summary)) {
       return [
-        _buildPeriodBar(summary),
-        const SizedBox(height: 14),
         StateView.empty(
           title: 'Belum ada data pada ${DashboardView.periodeLabel(summary)}',
           message:
               'Tambahkan pemasukan atau pengeluaran untuk melihat '
               'ringkasan, grafik, dan rincian kategori.',
         ),
-        const SizedBox(height: 14),
-        _buildQuickActions(),
       ];
     }
 
     return [
-      _buildPeriodBar(summary),
-      const SizedBox(height: 14),
       _buildFinancialSummaryCard(summary),
       const SizedBox(height: 14),
       _buildBudgetBanner(summary),
@@ -251,11 +404,7 @@ class _DashboardPageState extends State<DashboardPage> {
       const SizedBox(height: 22),
       _buildInsightsSection(summary),
       const SizedBox(height: 22),
-      _buildCategoryBreakdownCard(summary),
-      const SizedBox(height: 22),
       _buildRecentTransactionsSection(summary),
-      const SizedBox(height: 18),
-      _buildQuickActions(),
     ];
   }
 
@@ -297,60 +446,34 @@ class _DashboardPageState extends State<DashboardPage> {
           ),
         ),
         const SizedBox(width: 10),
-        PillTag(
-          label: DashboardView.periodeLabel(summary),
-          variant: PillTagVariant.primary,
-          fontSize: 11,
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        TextButton(
+          key: const ValueKey('dashboard-period-picker'),
+          onPressed: _pickPeriod,
+          style: TextButton.styleFrom(
+            foregroundColor: AppColors.primaryDark,
+            backgroundColor: AppColors.primarySoft,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            minimumSize: const Size(48, 48),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                DashboardView.periodeLabel(summary),
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(width: 4),
+              const Icon(Icons.keyboard_arrow_down_rounded, size: 16),
+            ],
+          ),
         ),
       ],
-    );
-  }
-
-  /// Baris periode aktif + tombol ganti bulan.
-  Widget _buildPeriodBar(DashboardSummary? summary) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.date_range_outlined,
-            size: 16,
-            color: AppColors.stepIndicator,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              DashboardView.periodeLabel(summary),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.bold,
-                color: AppColors.darkNavy,
-              ),
-            ),
-          ),
-          TextButton.icon(
-            onPressed: _pickPeriod,
-            style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              visualDensity: VisualDensity.compact,
-              foregroundColor: AppColors.accentBlue,
-            ),
-            icon: const Icon(Icons.calendar_month_outlined, size: 15),
-            label: const Text(
-              'Ganti',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-            ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -857,6 +980,7 @@ class _DashboardPageState extends State<DashboardPage> {
             )
           else
             DashboardLineChart(
+              showIncomeSeries: false,
               labels: points.map((p) => p.label).toList(growable: false),
               incomeSeries: points
                   .map((p) => p.projected)
@@ -877,87 +1001,21 @@ class _DashboardPageState extends State<DashboardPage> {
 
   // ── Wawasan & informasi ML (Bagian F) ──────────────────────────────────
 
-  /// Seksi wawasan: status ML, proyeksi 7 hari, dan risiko.
-  ///
-  /// Seluruh isi diturunkan dari `model_status`, `prediction_state`,
-  /// `usage_warning`, `projected_7d_expense`, dan `risk_status`. Tidak ada
-  /// skor atau rekomendasi yang dikarang di klien.
+  /// Rekomendasi dari realisasi periode aktif, dengan detail di tab Wawasan.
   Widget _buildInsightsSection(DashboardSummary summary) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            const Expanded(
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(
-                    'Financial Insights',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.darkNavy,
-                    ),
-                  ),
-                  PillTag(
-                    label: 'ML Coach',
-                    variant: PillTagVariant.info,
-                    backgroundColor: AppColors.primarySoft,
-                    textColor: AppColors.stepIndicator,
-                    fontSize: 10,
-                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  ),
-                ],
-              ),
-            ),
-            TextButton(
-              onPressed: _openInsightsPage,
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                visualDensity: VisualDensity.compact,
-              ),
-              child: const Text(
-                'Wawasan >',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  color: AppColors.accentBlue,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
+        FinancialRecommendationCard(summary: summary, onTap: _openInsightsPage),
+        const SizedBox(height: 10),
         ..._buildMlStatusBanners(summary),
-        _buildForecastInsightCard(summary),
-        const SizedBox(height: 10),
-        _buildRiskInsightCard(summary),
-        const SizedBox(height: 10),
-        _buildRecommendationEntryCard(),
       ],
     );
   }
 
-  /// Peringatan resmi model dan penanda snapshot usang.
+  /// Informasi pembaruan prediksi yang relevan bagi pengguna.
   List<Widget> _buildMlStatusBanners(DashboardSummary summary) {
     final widgets = <Widget>[];
-    final warning = DashboardView.usageWarning(summary);
-    if (warning != null) {
-      widgets.add(
-        _buildNoticeBanner(
-          icon: Icons.warning_amber_rounded,
-          color: AppColors.warningDark,
-          background: AppColors.warningLight,
-          border: AppColors.warning,
-          title: 'Peringatan Model',
-          message: warning,
-        ),
-      );
-      widgets.add(const SizedBox(height: 8));
-    }
     if (DashboardView.isStale(summary)) {
       widgets.add(
         _buildNoticeBanner(
@@ -1025,263 +1083,6 @@ class _DashboardPageState extends State<DashboardPage> {
       ),
     );
   }
-
-  /// Kartu proyeksi 7 hari.
-  ///
-  /// Angka hanya muncul bila model tersedia dan `projected_7d_expense` terisi;
-  /// selain itu kartu menjelaskan alasannya.
-  Widget _buildForecastInsightCard(DashboardSummary summary) {
-    final available = DashboardView.projectionAvailable(summary);
-    final projected = DashboardView.projected7dExpense(summary);
-    final horizon = DashboardView.predictionHorizonDays(summary);
-
-    final String description;
-    final String? highlight;
-    if (!available) {
-      description = DashboardView.modelStatusMessage(summary);
-      highlight = null;
-    } else if (projected == null) {
-      description =
-          'Model aktif, tetapi proyeksi $horizon hari belum tersedia karena '
-          'riwayat transaksi belum mencukupi.';
-      highlight = null;
-    } else {
-      description =
-          'Estimasi pengeluaran $horizon hari ke depan berdasarkan model '
-          'FinMind-ML. Angka bersifat proyeksi, bukan realisasi.';
-      highlight = formatRupiah(projected);
-    }
-
-    return InsightCard(
-      title: 'Proyeksi Pengeluaran $horizon Hari',
-      description: description,
-      badgeLabel: 'FORECASTING',
-      badgeVariant: PillTagVariant.info,
-      highlightText: highlight,
-      icon: Icons.trending_up_rounded,
-      accentColor: AppColors.stepIndicator,
-      iconBackgroundColor: AppColors.lightBlueBackground,
-      onTap: () => _showInsightDetailSheet(
-        title: 'Proyeksi Pengeluaran $horizon Hari',
-        badgeLabel: 'FORECASTING',
-        accentColor: AppColors.stepIndicator,
-        iconBackground: AppColors.lightBlueBackground,
-        icon: Icons.trending_up_rounded,
-        highlight: highlight ?? 'Belum tersedia',
-        description: description,
-        bullets: _forecastBullets(summary),
-        onOpenForecasting: true,
-      ),
-    );
-  }
-
-  List<String> _forecastBullets(DashboardSummary summary) {
-    final bullets = <String>[
-      'Status model: ${DashboardView.modelStatusLabel(summary)}',
-      'Kesegaran data: ${DashboardView.predictionStateLabel(summary)}',
-    ];
-    final remaining = DashboardView.realRemainingBudget(summary);
-    if (!DashboardView.hasNoBudget(summary)) {
-      bullets.add('Sisa anggaran nyata: ${formatRupiah(remaining)}');
-    }
-    final projected = DashboardView.projected7dExpense(summary);
-    if (projected != null) {
-      bullets.add(
-        'Proyeksi ${DashboardView.predictionHorizonDays(summary)} hari: '
-        '${formatRupiah(projected)}',
-      );
-    }
-    return bullets;
-  }
-
-  /// Kartu status risiko.
-  Widget _buildRiskInsightCard(DashboardSummary summary) {
-    final status = DashboardView.riskStatus(summary);
-    final color = DashboardView.riskColor(summary);
-    final description = DashboardView.riskDescription(summary);
-
-    return InsightCard(
-      title: 'Status Risiko Keuangan: ${DashboardView.riskLabel(summary)}',
-      description: description,
-      badgeLabel: 'RISK ANALYSIS',
-      badgeVariant: _riskVariant(status),
-      icon: Icons.shield_outlined,
-      accentColor: color,
-      iconBackgroundColor: color.withValues(alpha: 0.12),
-      onTap: () => _showInsightDetailSheet(
-        title: 'Status Risiko Keuangan: ${DashboardView.riskLabel(summary)}',
-        badgeLabel: 'RISK ANALYSIS',
-        accentColor: color,
-        iconBackground: color.withValues(alpha: 0.12),
-        icon: Icons.shield_outlined,
-        highlight: DashboardView.riskLabel(summary),
-        description: description,
-        bullets: _riskBullets(summary),
-        onOpenForecasting: false,
-      ),
-    );
-  }
-
-  List<String> _riskBullets(DashboardSummary summary) {
-    final bullets = <String>[
-      'Batas anggaran: ${formatRupiah(DashboardView.monthlyBudget(summary))}',
-      'Realisasi pengeluaran: '
-          '${formatRupiah(DashboardView.currentExpense(summary))}',
-      'Sisa anggaran nyata: '
-          '${formatRupiah(DashboardView.realRemainingBudget(summary))}',
-      'Tingkat pemakaian: '
-          '${DashboardView.utilizationPercent(summary).toStringAsFixed(1)}%',
-    ];
-    return bullets;
-  }
-
-  /// Pintu masuk ke halaman Wawasan.
-  ///
-  /// Tidak memuat saran karangan: isi rekomendasi dimuat halaman tujuannya
-  /// sendiri dari backend.
-  Widget _buildRecommendationEntryCard() {
-    return InsightCard(
-      title: 'Rekomendasi Keuangan',
-      description:
-          'Buka halaman Wawasan untuk melihat saran penghematan yang dihitung '
-          'dari data transaksi Anda.',
-      badgeLabel: 'RECOMMENDATION',
-      badgeVariant: PillTagVariant.primary,
-      icon: Icons.lightbulb_outline_rounded,
-      accentColor: AppColors.primary,
-      iconBackgroundColor: AppColors.primarySoft,
-      onTap: _openInsightsPage,
-    );
-  }
-
-  // ── Rincian kategori (Bagian F) ────────────────────────────────────────
-
-  /// Kartu pengeluaran per kategori dari `category_breakdown`.
-  ///
-  /// Menampilkan `actual_expense` dan porsi (`share_percent`) apa adanya.
-  /// `predicted_expense` diberi label "estimasi" karena nilainya turunan
-  /// backend, bukan keluaran model per kategori.
-  Widget _buildCategoryBreakdownCard(DashboardSummary summary) {
-    final items = DashboardView.categoryBreakdown(summary);
-
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.cardBorder),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'Pengeluaran per Kategori',
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.darkNavy,
-                  ),
-                ),
-              ),
-              if (items.isNotEmpty)
-                Text(
-                  formatRupiah(DashboardView.categoryTotal(summary)),
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          if (items.isEmpty)
-            const StateView.empty(
-              compact: true,
-              title: 'Belum ada pengeluaran per kategori',
-              message:
-                  'Rincian kategori tampil setelah ada transaksi '
-                  'pengeluaran pada periode ini.',
-              icon: Icons.pie_chart_outline_rounded,
-            )
-          else
-            ...items.map((item) => _buildCategoryRow(summary, item)),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCategoryRow(
-    DashboardSummary summary,
-    CategoryPredictionItem item,
-  ) {
-    final color = DashboardView.categoryColor(summary, item.kategori);
-    final share = DashboardView.categoryShare(summary, item);
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  item.kategori.isEmpty ? 'Tanpa Kategori' : item.kategori,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.darkNavy,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                formatRupiah(item.actualExpense),
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.darkNavy,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(5),
-            child: LinearProgressIndicator(
-              value: share / 100,
-              minHeight: 5,
-              backgroundColor: AppColors.surfaceSecondary,
-              valueColor: AlwaysStoppedAnimation<Color>(color),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            '${share.toStringAsFixed(1)}% dari pengeluaran'
-            '${item.predictedExpense > 0 ? ' • estimasi akhir bulan '
-                      '${formatRupiah(item.predictedExpense)}' : ''}',
-            style: const TextStyle(fontSize: 10, color: AppColors.textMuted),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ── Transaksi terbaru (Bagian E) ───────────────────────────────────────
 
   /// Daftar transaksi terbaru dari `recent_transactions`.
   ///
@@ -1444,319 +1245,7 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  // ── Aksi cepat ─────────────────────────────────────────────────────────
-
-  /// Tombol tambah pemasukan/pengeluaran dan pintasan Wawasan.
-  Widget _buildQuickActions() {
-    return Column(
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: BasicAppButton(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const TambahPemasukanPage(),
-                    ),
-                  );
-                },
-                title: 'Pemasukan',
-                height: 44,
-                icon: Icons.add,
-                iconSize: 16,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                textStyle: const TextStyle(
-                  color: AppColors.textOnPrimary,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: BasicAppButton(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const TambahPengeluaranPage(),
-                    ),
-                  );
-                },
-                title: 'Pengeluaran',
-                isOutlined: true,
-                height: 44,
-                icon: Icons.remove,
-                iconSize: 16,
-                backgroundColor: AppColors.lightBlueBackground,
-                foregroundColor: AppColors.primary,
-                borderColor: Colors.transparent,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                textStyle: const TextStyle(
-                  color: AppColors.primary,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        BasicAppButton(
-          onPressed: _openInsightsPage,
-          title: 'Buka Wawasan & Insights Keuangan',
-          isOutlined: true,
-          height: 42,
-          icon: Icons.insights_outlined,
-          iconSize: 16,
-          backgroundColor: AppColors.background,
-          foregroundColor: AppColors.stepIndicator,
-          borderColor: AppColors.primarySoft,
-          borderRadius: 12,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          textStyle: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
-            color: AppColors.stepIndicator,
-          ),
-        ),
-      ],
-    );
-  }
-
   // ── Sheet detail ───────────────────────────────────────────────────────
-
-  /// Lembar detail untuk kartu wawasan.
-  ///
-  /// Isinya hanya nilai yang berasal dari respons backend pada periode aktif,
-  /// sehingga tidak ada angka atau saran yang dikarang.
-  void _showInsightDetailSheet({
-    required String title,
-    required String badgeLabel,
-    required Color accentColor,
-    required Color iconBackground,
-    required IconData icon,
-    required String highlight,
-    required String description,
-    required List<String> bullets,
-    required bool onOpenForecasting,
-  }) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (ctx) {
-        final maxHeight = MediaQuery.of(ctx).size.height * 0.82;
-        return ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: maxHeight),
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-            ),
-            child: SafeArea(
-              top: false,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: AppColors.cardBorder,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: iconBackground,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Icon(icon, color: accentColor, size: 22),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                badgeLabel,
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 0.5,
-                                  color: accentColor,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                title,
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.darkNavy,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          icon: const Icon(
-                            Icons.close,
-                            color: AppColors.textSecondary,
-                            size: 20,
-                          ),
-                          onPressed: () => Navigator.pop(ctx),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    _buildSheetHighlight(
-                      highlight: highlight,
-                      description: description,
-                      accentColor: accentColor,
-                    ),
-                    const SizedBox(height: 12),
-                    ...bullets.map(
-                      (bullet) => _buildSheetBullet(bullet, accentColor),
-                    ),
-                    const SizedBox(height: 10),
-                    _buildSheetActions(
-                      ctx: ctx,
-                      onOpenForecasting: onOpenForecasting,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildSheetHighlight({
-    required String highlight,
-    required String description,
-    required Color accentColor,
-  }) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.background,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            highlight,
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: accentColor,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            description,
-            style: const TextStyle(
-              fontSize: 12,
-              color: AppColors.textSecondary,
-              height: 1.4,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSheetBullet(String bullet, Color accentColor) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 5),
-            child: Container(
-              width: 6,
-              height: 6,
-              decoration: BoxDecoration(
-                color: accentColor,
-                shape: BoxShape.circle,
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              bullet,
-              style: const TextStyle(
-                fontSize: 12,
-                color: AppColors.darkNavy,
-                height: 1.35,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSheetActions({
-    required BuildContext ctx,
-    required bool onOpenForecasting,
-  }) {
-    return Column(
-      children: [
-        if (onOpenForecasting) ...[
-          BasicAppButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              _openForecastingPage();
-            },
-            title: 'Buka Detail Expense Forecasting',
-            isOutlined: true,
-            height: 46,
-            icon: Icons.auto_graph_rounded,
-            iconSize: 18,
-          ),
-          const SizedBox(height: 10),
-        ],
-        BasicAppButton(
-          onPressed: () {
-            Navigator.pop(ctx);
-            _openInsightsPage();
-          },
-          title: 'Lihat Rekomendasi di Halaman Wawasan',
-          height: 46,
-          icon: Icons.insights_outlined,
-          iconSize: 18,
-          textStyle: const TextStyle(
-            color: AppColors.textOnPrimary,
-            fontSize: 12.5,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ── Notifikasi ─────────────────────────────────────────────────────────
 
   /// Lembar status model & peringatan ML.
   ///
@@ -1847,14 +1336,6 @@ class _DashboardPageState extends State<DashboardPage> {
     }
 
     final items = <({String title, String message, IconData icon})>[];
-    final warning = DashboardView.usageWarning(summary);
-    if (warning != null) {
-      items.add((
-        title: 'Peringatan Model',
-        message: warning,
-        icon: Icons.warning_amber_rounded,
-      ));
-    }
     final modelMessage = DashboardView.modelStatusMessage(summary);
     items.add((
       title: 'Status Model',

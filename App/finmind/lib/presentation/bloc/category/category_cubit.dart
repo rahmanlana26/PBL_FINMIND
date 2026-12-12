@@ -175,4 +175,9 @@ class CategoryCubit extends Cubit<CategoryState> {
       );
     }
   }
+
+  @override
+  void emit(CategoryState state) {
+    if (!isClosed) super.emit(state);
+  }
 }

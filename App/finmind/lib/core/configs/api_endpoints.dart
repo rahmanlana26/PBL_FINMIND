@@ -8,7 +8,7 @@ class ApiEndpoints {
   ApiEndpoints._();
 
   // ── Autentikasi (`app/routers/auth.py`) ──
-  /// `POST` — login REST API. Body: `{ "nim": String, "password": String }`.
+  /// `POST` — login REST API. Body: `{ "email": String, "password": String }`.
   static const String login = '/api/auth/login';
 
   /// `GET` — profil pengguna aktif (butuh Bearer token).
@@ -54,6 +54,8 @@ class ApiEndpoints {
   /// `GET` prediksi tersimpan untuk satu periode `YYYY-MM`.
   static String mlPredictions(String periodeBulan) =>
       '/api/ml/predictions/$periodeBulan';
+
+  static const String spendingPattern = '/api/analysis/spending-pattern';
 
   // ── Kesehatan layanan (`app/main.py`) ──
   /// `GET` status backend.

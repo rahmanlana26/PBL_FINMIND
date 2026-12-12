@@ -275,4 +275,9 @@ class TransactionCubit extends Cubit<TransactionState> {
     final bersih = kategori.trim();
     return bersih.isEmpty ? null : bersih;
   }
+
+  @override
+  void emit(TransactionState state) {
+    if (!isClosed) super.emit(state);
+  }
 }

@@ -225,4 +225,9 @@ class BudgetCubit extends Cubit<BudgetState> {
     _changeSubscription = null;
     return super.close();
   }
+
+  @override
+  void emit(BudgetState state) {
+    if (!isClosed) super.emit(state);
+  }
 }

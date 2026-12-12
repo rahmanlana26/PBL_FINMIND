@@ -12,9 +12,15 @@ import 'package:finmind/presentation/bloc/common/cubit_error.dart';
 import 'register_page.dart';
 import 'reset_password_page.dart';
 
+/// Pola email yang dipakai validasi login.
+///
+/// Cukup ketat untuk menangkap salah ketik (`budi@mail`, `budi.mail.com`) tanpa
+/// menolak alamat sah yang tidak lazim. Otoritas akhir tetap backend.
+final RegExp _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+
 /// Halaman login FinMind.
 ///
-/// Memakai NIM dan password sesuai `POST /api/auth/login`. Seluruh proses
+/// Memakai **email** dan password sesuai `POST /api/auth/login`. Seluruh proses
 /// (loading, penyimpanan JWT, penanganan error, navigasi berdasarkan peran)
 /// didelegasikan ke [AuthCubit] supaya halaman ini hanya mengurus input dan
 /// tampilan.
@@ -26,8 +32,8 @@ import 'reset_password_page.dart';
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
-  /// Kunci untuk mengisi kolom NIM dari tes maupun autofill.
-  static const Key nimFieldKey = Key('login_nim_field');
+  /// Kunci untuk mengisi kolom email dari tes maupun autofill.
+  static const Key emailFieldKey = Key('login_email_field');
 
   /// Kunci untuk mengisi kolom kata sandi.
   static const Key passwordFieldKey = Key('login_password_field');
@@ -41,14 +47,14 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   final _formKey = GlobalKey<FormState>();
-  final _nimController = TextEditingController();
+  final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
   bool _obscurePassword = true;
 
   @override
   void dispose() {
-    _nimController.dispose();
+    _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
@@ -59,7 +65,7 @@ class _LoginPageState extends State<LoginPage> {
     // Tutup keyboard agar pesan error/loading terlihat.
     FocusScope.of(context).unfocus();
     await AppDependencies.authOf(context).login(
-      nim: _nimController.text.trim(),
+      email: _emailController.text.trim(),
       password: _passwordController.text,
     );
   }
@@ -303,7 +309,7 @@ extension _LoginPageSections on _LoginPageState {
               );
             },
             child: const Text(
-              'Daftar Sekarang',
+              'Cara Mendapatkan Akun',
               style: TextStyle(
                 color: AppColors.primaryDark,
                 fontWeight: FontWeight.bold,
@@ -341,7 +347,7 @@ extension _LoginPageForm on _LoginPageState {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'NIM',
+            'Email',
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
@@ -350,18 +356,18 @@ extension _LoginPageForm on _LoginPageState {
           ),
           const SizedBox(height: 8),
           TextFormField(
-            key: LoginPage.nimFieldKey,
-            controller: _nimController,
+            key: LoginPage.emailFieldKey,
+            controller: _emailController,
             enabled: !isSubmitting,
-            keyboardType: TextInputType.number,
+            keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.next,
-            autofillHints: const [AutofillHints.username],
-            validator: _validateNim,
+            autofillHints: const [AutofillHints.username, AutofillHints.email],
+            validator: _validateEmail,
             decoration: InputDecoration(
-              hintText: '244107020195',
+              hintText: 'nama@email.com',
               hintStyle: const TextStyle(color: Color(0xFF94A3B8)),
               prefixIcon: const Icon(
-                Icons.badge_outlined,
+                Icons.alternate_email,
                 color: Color(0xFF64748B),
               ),
               filled: true,
@@ -402,7 +408,7 @@ extension _LoginPageForm on _LoginPageState {
                         );
                       },
                 child: const Text(
-                  'Lupa Password?',
+                  'Pemulihan Akun',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -434,11 +440,18 @@ extension _LoginPageForm on _LoginPageState {
     );
   }
 
-  /// NIM wajib diisi. Backend memakai NIM sebagai username sehingga spasi
-  /// tepi dipangkas sebelum dikirim (lihat `LoginRequest.toJson`).
-  String? _validateNim(String? value) {
-    if (value == null || value.trim().isEmpty) {
-      return 'NIM wajib diisi.';
+  /// Email wajib diisi dan harus berbentuk alamat email.
+  ///
+  /// Pemeriksaan di klien sengaja longgar (ada `@` dan domain bertitik) karena
+  /// aturan sebenarnya milik backend; tujuannya hanya menahan salah ketik yang
+  /// jelas sebelum request dikirim.
+  String? _validateEmail(String? value) {
+    final email = value?.trim() ?? '';
+    if (email.isEmpty) {
+      return 'Email wajib diisi.';
+    }
+    if (!_emailPattern.hasMatch(email)) {
+      return 'Format email tidak valid.';
     }
     return null;
   }

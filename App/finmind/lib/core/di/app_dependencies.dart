@@ -1,3 +1,6 @@
+import 'package:finmind/data/repositories/spending_pattern_repository.dart';
+import 'package:finmind/presentation/bloc/spending_pattern/spending_pattern_cubit.dart';
+import 'package:finmind/presentation/bloc/auth/auth_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -99,6 +102,7 @@ class _AppDependenciesState extends State<AppDependencies> {
   late final DashboardRepository _dashboardRepository;
   late final BudgetRepository _budgetRepository;
   late final MlRepository _mlRepository;
+  late final SpendingPatternRepository _spendingRepository;
   late final TransactionChangeNotifier _transactionChangeNotifier;
   late final BudgetChangeNotifier _budgetChangeNotifier;
 
@@ -112,6 +116,7 @@ class _AppDependenciesState extends State<AppDependencies> {
     _dashboardRepository = DashboardRepository(apiClient: apiClient);
     _budgetRepository = BudgetRepository(apiClient: apiClient);
     _mlRepository = MlRepository(apiClient: apiClient);
+    _spendingRepository = SpendingPatternRepository(apiClient: apiClient);
     _transactionChangeNotifier = TransactionChangeNotifier();
     _budgetChangeNotifier = BudgetChangeNotifier();
   }
@@ -144,6 +149,9 @@ class _AppDependenciesState extends State<AppDependencies> {
         ),
         RepositoryProvider<BudgetRepository>.value(value: _budgetRepository),
         RepositoryProvider<MlRepository>.value(value: _mlRepository),
+        RepositoryProvider<SpendingPatternRepository>.value(
+          value: _spendingRepository,
+        ),
         RepositoryProvider<TransactionChangeNotifier>.value(
           value: _transactionChangeNotifier,
         ),
@@ -151,62 +159,68 @@ class _AppDependenciesState extends State<AppDependencies> {
           value: _budgetChangeNotifier,
         ),
       ],
-      child: MultiBlocProvider(
-        providers: [
-          BlocProvider<AuthCubit>(
-            // `lazy: false` wajib: binder butuh instance `AuthCubit` sejak
-            // awal, dan `RootGate` membaca state awalnya untuk memutuskan
-            // splash vs login tanpa menunggu interaksi pengguna.
-            lazy: false,
-            create: (_) {
-              final cubit = AuthCubit(authRepository: _authRepository);
-              // Daftarkan ke binder supaya HTTP 401 pada request mana pun
-              // (termasuk dari cubit lain) diteruskan ke
-              // `AuthCubit.handleSessionExpired`.
-              widget.authSessionBinder?.bind(cubit);
-              return cubit;
-            },
+      child: BlocProvider<AuthCubit>(
+        lazy: false,
+        create: (_) {
+          final cubit = AuthCubit(authRepository: _authRepository);
+          widget.authSessionBinder?.bind(cubit);
+          return cubit;
+        },
+        child: BlocBuilder<AuthCubit, AuthState>(
+          buildWhen: (previous, current) =>
+              previous.user?.id != current.user?.id,
+          builder: (context, session) => MultiBlocProvider(
+            // Recreate financial state and navigation on account/session changes.
+            key: ValueKey(session.user?.id),
+            providers: [
+              BlocProvider<SpendingPatternCubit>(
+                create: (_) => SpendingPatternCubit(
+                  repository: _spendingRepository,
+                  changes: _transactionChangeNotifier,
+                ),
+              ),
+              BlocProvider<CategoryCubit>(
+                lazy: false,
+                create: (_) =>
+                    CategoryCubit(categoryRepository: _categoryRepository),
+              ),
+              BlocProvider<TransactionCubit>(
+                lazy: false,
+                create: (_) => TransactionCubit(
+                  transactionRepository: _transactionRepository,
+                  changeNotifier: _transactionChangeNotifier,
+                ),
+              ),
+              BlocProvider<DashboardCubit>(
+                lazy: false,
+                create: (_) => DashboardCubit(
+                  dashboardRepository: _dashboardRepository,
+                  changeNotifier: _transactionChangeNotifier,
+                  budgetChangeNotifier: _budgetChangeNotifier,
+                ),
+              ),
+              BlocProvider<BudgetCubit>(
+                lazy: false,
+                create: (_) => BudgetCubit(
+                  budgetRepository: _budgetRepository,
+                  changeNotifier: _transactionChangeNotifier,
+                  budgetChangeNotifier: _budgetChangeNotifier,
+                ),
+              ),
+              BlocProvider<MlCubit>(
+                lazy: false,
+                create: (_) => MlCubit(
+                  mlRepository: _mlRepository,
+                  changeNotifier: _transactionChangeNotifier,
+                  // `monthly_budget` adalah input prediksi, jadi perubahan anggaran
+                  // harus menyegarkan halaman forecasting juga.
+                  budgetChangeNotifier: _budgetChangeNotifier,
+                ),
+              ),
+            ],
+            child: widget.child,
           ),
-          BlocProvider<CategoryCubit>(
-            lazy: false,
-            create: (_) =>
-                CategoryCubit(categoryRepository: _categoryRepository),
-          ),
-          BlocProvider<TransactionCubit>(
-            lazy: false,
-            create: (_) => TransactionCubit(
-              transactionRepository: _transactionRepository,
-              changeNotifier: _transactionChangeNotifier,
-            ),
-          ),
-          BlocProvider<DashboardCubit>(
-            lazy: false,
-            create: (_) => DashboardCubit(
-              dashboardRepository: _dashboardRepository,
-              changeNotifier: _transactionChangeNotifier,
-              budgetChangeNotifier: _budgetChangeNotifier,
-            ),
-          ),
-          BlocProvider<BudgetCubit>(
-            lazy: false,
-            create: (_) => BudgetCubit(
-              budgetRepository: _budgetRepository,
-              changeNotifier: _transactionChangeNotifier,
-              budgetChangeNotifier: _budgetChangeNotifier,
-            ),
-          ),
-          BlocProvider<MlCubit>(
-            lazy: false,
-            create: (_) => MlCubit(
-              mlRepository: _mlRepository,
-              changeNotifier: _transactionChangeNotifier,
-              // `monthly_budget` adalah input prediksi, jadi perubahan anggaran
-              // harus menyegarkan halaman forecasting juga.
-              budgetChangeNotifier: _budgetChangeNotifier,
-            ),
-          ),
-        ],
-        child: widget.child,
+        ),
       ),
     );
   }

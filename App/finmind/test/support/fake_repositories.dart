@@ -23,10 +23,11 @@ import 'package:finmind/data/repositories/transaction_repository.dart';
 abstract final class FakeModels {
   static User user({
     int id = 1,
-    String nim = '244107020195',
+    String? nim = '244107020195',
+    String email = 'arya.ramadhan@finmind.app',
     String nama = 'Arya Ramadhan',
     UserRole role = UserRole.mahasiswa,
-  }) => User(id: id, nim: nim, nama: nama, role: role);
+  }) => User(id: id, email: email, nim: nim, nama: nama, role: role);
 
   static LoginResponse loginResponse({
     String token = 'token-baru',
@@ -258,10 +259,14 @@ class FakeAuthRepository implements AuthRepository {
   /// widget untuk mengamati layar splash selama sesi diperiksa.
   Future<void>? meGate;
 
+  /// Bila diisi, `logout()` menunggu future ini sebelum menjawab. Dipakai tes
+  /// widget untuk mengamati status `isSubmitting` selama logout berjalan.
+  Future<void>? logoutGate;
+
   int meCalls = 0;
   int loginCalls = 0;
   int logoutCalls = 0;
-  String? lastNim;
+  String? lastEmail;
   String? lastPassword;
 
   @override
@@ -278,11 +283,11 @@ class FakeAuthRepository implements AuthRepository {
 
   @override
   Future<LoginResponse> login({
-    required String nim,
+    required String email,
     required String password,
   }) async {
     loginCalls++;
-    lastNim = nim;
+    lastEmail = email;
     lastPassword = password;
     final error = loginError;
     await loginGate;
@@ -294,6 +299,7 @@ class FakeAuthRepository implements AuthRepository {
   Future<void> logout() async {
     logoutCalls++;
     final error = logoutError;
+    await logoutGate;
     if (error != null) throw error;
     hasToken = false;
   }

@@ -33,7 +33,7 @@ void main() {
   }
 
   group('LoginPage', () {
-    testWidgets('menampilkan kolom NIM dan kata sandi', (tester) async {
+    testWidgets('menampilkan kolom email dan kata sandi', (tester) async {
       await setSurface(tester);
       final cubit = AuthCubit(authRepository: FakeAuthRepository());
       addTearDown(cubit.close);
@@ -42,15 +42,17 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Login ke Dompetmu'), findsOneWidget);
-      expect(find.text('NIM'), findsOneWidget);
+      expect(find.text('Email'), findsOneWidget);
       expect(find.text('Kata Sandi'), findsOneWidget);
-      expect(find.byKey(LoginPage.nimFieldKey), findsOneWidget);
+      expect(find.byKey(LoginPage.emailFieldKey), findsOneWidget);
       expect(find.byKey(LoginPage.passwordFieldKey), findsOneWidget);
       expect(find.text('Masuk'), findsOneWidget);
+      // NIM bukan lagi kredensial login, jadi kolomnya tidak boleh ada.
+      expect(find.text('NIM'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('login berhasil mengirim NIM dan password ke AuthCubit', (
+    testWidgets('login berhasil mengirim email dan password ke AuthCubit', (
       tester,
     ) async {
       await setSurface(tester);
@@ -64,8 +66,8 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.enterText(
-        find.byKey(LoginPage.nimFieldKey),
-        '  244107020195  ',
+        find.byKey(LoginPage.emailFieldKey),
+        '  Arya.Ramadhan@FinMind.App  ',
       );
       await tester.enterText(
         find.byKey(LoginPage.passwordFieldKey),
@@ -75,8 +77,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(repo.loginCalls, 1);
-      // NIM dipangkas sebelum dikirim (backend juga memangkasnya).
-      expect(repo.lastNim, '244107020195');
+      // Spasi tepi dipangkas sebelum dikirim (backend juga menormalkannya).
+      expect(repo.lastEmail, 'Arya.Ramadhan@FinMind.App');
       expect(repo.lastPassword, 'rahasia123');
       expect(cubit.state.isAuthenticated, isTrue);
     });
@@ -95,8 +97,28 @@ void main() {
       await tester.tap(find.byKey(LoginPage.submitButtonKey));
       await tester.pumpAndSettle();
 
-      expect(find.text('NIM wajib diisi.'), findsOneWidget);
+      expect(find.text('Email wajib diisi.'), findsOneWidget);
       expect(find.text('Kata sandi wajib diisi.'), findsOneWidget);
+      expect(repo.loginCalls, 0);
+    });
+
+    testWidgets('email tanpa domain ditolak sebelum request dikirim', (
+      tester,
+    ) async {
+      await setSurface(tester);
+      final repo = FakeAuthRepository();
+      final cubit = AuthCubit(authRepository: repo);
+      addTearDown(cubit.close);
+
+      await tester.pumpWidget(wrapLogin(cubit, child: const LoginPage()));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byKey(LoginPage.emailFieldKey), 'budi@mail');
+      await tester.enterText(find.byKey(LoginPage.passwordFieldKey), 'rahasia');
+      await tester.tap(find.byKey(LoginPage.submitButtonKey));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Format email tidak valid.'), findsOneWidget);
       expect(repo.loginCalls, 0);
     });
 
@@ -114,7 +136,7 @@ void main() {
       await tester.pumpWidget(wrapLogin(cubit, child: const LoginPage()));
       await tester.pumpAndSettle();
 
-      await tester.enterText(find.byKey(LoginPage.nimFieldKey), '244107020195');
+      await tester.enterText(find.byKey(LoginPage.emailFieldKey), 'budi@mail.com');
       await tester.enterText(find.byKey(LoginPage.passwordFieldKey), 'rahasia');
       await tester.tap(find.byKey(LoginPage.submitButtonKey));
       await tester.pump();
@@ -136,7 +158,7 @@ void main() {
       await setSurface(tester);
       final repo = FakeAuthRepository(
         loginError: const ApiException(
-          'NIM atau password tidak valid.',
+          'Email atau password tidak valid.',
           type: ApiErrorType.validation,
           statusCode: 422,
           path: '/api/auth/login',
@@ -148,12 +170,12 @@ void main() {
       await tester.pumpWidget(wrapLogin(cubit, child: const LoginPage()));
       await tester.pumpAndSettle();
 
-      await tester.enterText(find.byKey(LoginPage.nimFieldKey), '244107020195');
+      await tester.enterText(find.byKey(LoginPage.emailFieldKey), 'budi@mail.com');
       await tester.enterText(find.byKey(LoginPage.passwordFieldKey), 'salah');
       await tester.tap(find.byKey(LoginPage.submitButtonKey));
       await tester.pumpAndSettle();
 
-      expect(find.text('NIM atau password tidak valid.'), findsOneWidget);
+      expect(find.text('Email atau password tidak valid.'), findsOneWidget);
       expect(cubit.state.isAuthenticated, isFalse);
       // Tombol kembali aktif sehingga pengguna bisa mencoba lagi.
       expect(find.text('Masuk'), findsOneWidget);

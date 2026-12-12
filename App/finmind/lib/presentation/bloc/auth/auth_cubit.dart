@@ -50,17 +50,17 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
-  /// Login dengan NIM dan password.
+  /// Login dengan email dan password.
   ///
   /// Setelah berhasil, state langsung memuat [AuthState.user] sehingga UI dapat
   /// mengarahkan sesuai [AuthState.role] tanpa memanggil `me()` lagi.
-  Future<void> login({required String nim, required String password}) async {
+  Future<void> login({required String email, required String password}) async {
     if (state.isSubmitting) return;
     emit(state.copyWith(isSubmitting: true, clearError: true));
 
     try {
       final response = await _authRepository.login(
-        nim: nim,
+        email: email,
         password: password,
       );
       emit(AuthState(status: AuthStatus.authenticated, user: response.user));

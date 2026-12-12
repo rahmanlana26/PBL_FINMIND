@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
-
+import 'package:finmind/core/utils/date_period.dart';
 import 'package:finmind/data/api_exception.dart';
 import 'package:finmind/data/models/ml_prediction.dart';
 import 'package:finmind/data/repositories/ml_repository.dart';
@@ -10,145 +10,110 @@ import 'package:finmind/presentation/bloc/common/cubit_error.dart';
 import 'package:finmind/presentation/bloc/ml/ml_state.dart';
 import 'package:finmind/presentation/bloc/transaction/transaction_change.dart';
 
-/// Mengelola prediksi FinMind-ML.
-///
-/// Dua sumber data tersedia di [MlRepository]:
-/// - [loadSaved] membaca snapshot tersimpan (`GET /api/ml/predictions/...`).
-/// - [predict] meminta layanan ML menghitung ulang (`POST /api/ml/predict`).
-///
-/// Cubit sengaja **tidak** menafsirkan angka saat [ModelStatus] bukan `ok`;
-/// status tersebut diteruskan apa adanya lewat [MlState.modelStatus] agar UI
-/// menampilkan alasannya, bukan proyeksi palsu.
-///
-/// Bila [changeNotifier] diberikan, snapshot dimuat ulang setiap kali transaksi
-/// berubah karena backend menandai prediksi lama sebagai `stale`.
-///
-/// Bila [budgetChangeNotifier] diberikan, snapshot juga dimuat ulang setiap kali
-/// anggaran bulanan disimpan/diubah. `monthly_budget` adalah salah satu input
-/// prediksi (`prediction_basis_budget`), sehingga `projected_end_balance`,
-/// `real_remaining_budget`, dan `risk_status` ikut berubah — tanpa langganan ini
-/// halaman forecasting akan menampilkan proyeksi yang tidak sesuai anggaran
-/// terbaru.
+/// Navigation/refresh reads snapshots. Only predict() explicitly requests ML.
 class MlCubit extends Cubit<MlState> {
   MlCubit({
     required MlRepository mlRepository,
     TransactionChangeNotifier? changeNotifier,
     BudgetChangeNotifier? budgetChangeNotifier,
-  }) : this._(mlRepository, changeNotifier, budgetChangeNotifier);
-
-  MlCubit._(
-    this._mlRepository,
-    TransactionChangeNotifier? cn,
-    BudgetChangeNotifier? bcn,
-  ) : super(const MlState.initial()) {
-    _changeSubscription = cn?.stream.listen((change) {
-      unawaited(_reloadForChange(change));
-    });
-    _budgetSubscription = bcn?.stream.listen((change) {
-      unawaited(_reloadForBudgetChange(change));
-    });
+  }) : _repository = mlRepository,
+       super(const MlState.initial()) {
+    _changeSubscription = changeNotifier?.stream.listen((_) => _changed());
+    _budgetSubscription = budgetChangeNotifier?.stream.listen(
+      (_) => _changed(),
+    );
   }
-
-  final MlRepository _mlRepository;
+  final MlRepository _repository;
   StreamSubscription<TransactionChange>? _changeSubscription;
   StreamSubscription<BudgetChange>? _budgetSubscription;
+  Future<void>? _readTask;
+  String? _readMonth;
+  int _revision = 0;
+  bool _reloadPending = false;
 
-  /// `true` bila cubit sedang mendengarkan perubahan transaksi.
   bool get listensToTransactionChanges => _changeSubscription != null;
-
-  /// `true` bila cubit sedang mendengarkan perubahan anggaran.
   bool get listensToBudgetChanges => _budgetSubscription != null;
 
-  /// Membaca snapshot prediksi tersimpan untuk [targetMonth].
-  ///
-  /// [targetMonth] `null` berarti bulan berjalan, sehingga
-  /// [MlRepository.fetchPrediction] tidak dipanggil (path-nya wajib memuat
-  /// periode). Dalam kasus itu cubit memakai [predict] agar backend memilih
-  /// bulan berjalan.
-  Future<void> loadPrediction({String? targetMonth}) async {
+  Future<void> loadPrediction({String? targetMonth}) =>
+      loadSaved(targetMonth ?? DatePeriod.currentApiMonth());
+
+  Future<void> loadSaved(String month) {
+    if (isClosed) return Future.value();
+    if (state.isPredicting) {
+      _reloadPending = true;
+      return Future.value();
+    }
+    if (_readTask != null && _readMonth == month) return _readTask!;
+    _readMonth = month;
+    final revision = ++_revision;
+    final sameMonth = state.targetMonth == month;
     emit(
-      state.copyWith(
+      MlState(
         status: MlStatus.loading,
-        targetMonth: targetMonth,
-        clearMonth: targetMonth == null,
-        clearError: true,
+        targetMonth: month,
+        prediction: sameMonth ? state.prediction : null,
       ),
     );
+    final task = _read(month, revision);
+    _readTask = task;
+    return task;
+  }
+
+  Future<void> _read(String month, int revision) async {
     try {
-      final prediction = await _mlRepository.predict(targetMonth: targetMonth);
+      final prediction = await _repository.fetchPrediction(month);
+      if (isClosed || revision != _revision) return;
       emit(
         MlState(
           status: MlStatus.success,
+          targetMonth: month,
           prediction: prediction,
-          targetMonth: targetMonth,
         ),
       );
     } on ApiException catch (error) {
+      if (isClosed || revision != _revision) return;
       emit(
         state.copyWith(
-          status: MlStatus.failure,
+          status: state.prediction == null
+              ? MlStatus.failure
+              : MlStatus.success,
           error: CubitError.fromException(error),
         ),
       );
+    } finally {
+      if (revision == _revision) {
+        _readTask = null;
+        _readMonth = null;
+      }
+      if (!isClosed && _reloadPending && revision == _revision) {
+        _reloadPending = false;
+        unawaited(refresh());
+      }
     }
   }
 
-  /// Memuat snapshot tersimpan untuk periode tertentu (`YYYY-MM`).
-  ///
-  /// Berbeda dengan [predict], method ini tidak meminta layanan ML menghitung
-  /// ulang sehingga lebih murah; gunakan bila periode sudah diketahui pasti.
-  Future<void> loadSaved(String periodeBulan) async {
-    emit(
-      state.copyWith(
-        status: MlStatus.loading,
-        targetMonth: periodeBulan,
-        clearError: true,
-      ),
-    );
-    try {
-      final prediction = await _mlRepository.fetchPrediction(periodeBulan);
-      emit(
-        MlState(
-          status: MlStatus.success,
-          prediction: prediction,
-          targetMonth: periodeBulan,
-        ),
-      );
-    } on ApiException catch (error) {
-      emit(
-        state.copyWith(
-          status: MlStatus.failure,
-          error: CubitError.fromException(error),
-        ),
-      );
-    }
-  }
-
-  /// Meminta layanan ML menghitung ulang prediksi.
-  ///
-  /// [isPredicting] dipakai UI untuk menampilkan indikator pada tombol
-  /// "Perbarui Prediksi" tanpa menghilangkan angka yang sudah tampil.
   Future<MlPrediction?> predict({String? targetMonth}) async {
-    if (state.isPredicting) return null;
+    if (isClosed || state.isPredicting) return null;
+    final month =
+        targetMonth ?? state.targetMonth ?? DatePeriod.currentApiMonth();
+    final revision = ++_revision;
+    _readTask = null;
     emit(
-      state.copyWith(
-        isPredicting: true,
-        targetMonth: targetMonth,
-        clearMonth: targetMonth == null,
-        clearError: true,
-      ),
+      state.copyWith(isPredicting: true, targetMonth: month, clearError: true),
     );
     try {
-      final prediction = await _mlRepository.predict(targetMonth: targetMonth);
+      final prediction = await _repository.predict(targetMonth: month);
+      if (isClosed || revision != _revision) return null;
       emit(
         MlState(
           status: MlStatus.success,
+          targetMonth: month,
           prediction: prediction,
-          targetMonth: targetMonth,
         ),
       );
       return prediction;
     } on ApiException catch (error) {
+      if (isClosed || revision != _revision) return null;
       emit(
         state.copyWith(
           isPredicting: false,
@@ -156,51 +121,29 @@ class MlCubit extends Cubit<MlState> {
         ),
       );
       return null;
+    } finally {
+      if (!isClosed && _reloadPending) {
+        _reloadPending = false;
+        unawaited(refresh());
+      }
     }
   }
 
-  /// Menyegarkan snapshot tanpa mengubah status menjadi loading penuh.
-  Future<void> refresh() async {
-    if (state.isPredicting) return;
-    try {
-      final month = state.targetMonth;
-      final prediction = month == null
-          ? await _mlRepository.predict()
-          : await _mlRepository.fetchPrediction(month);
-      emit(state.copyWith(status: MlStatus.success, prediction: prediction));
-    } on ApiException catch (error) {
-      emit(state.copyWith(error: CubitError.fromException(error)));
-    }
-  }
-
-  /// Menghapus pesan kesalahan terakhir.
+  Future<void> refresh() =>
+      loadSaved(state.targetMonth ?? DatePeriod.currentApiMonth());
   void clearError() {
-    if (state.error == null) return;
-    emit(state.copyWith(clearError: true));
+    if (!isClosed) emit(state.copyWith(clearError: true));
   }
 
-  Future<void> _reloadForChange(TransactionChange change) async {
-    if (isClosed) return;
-    if (state.status == MlStatus.initial) return;
-    await refresh();
+  void _changed() {
+    if (isClosed || state.status == MlStatus.initial) return;
+    if (_readTask != null || state.isPredicting) {
+      _reloadPending = true;
+      return;
+    }
+    unawaited(refresh());
   }
 
-  /// Reaksi terhadap perubahan anggaran dari [BudgetChangeNotifier].
-  ///
-  /// `monthly_budget` ikut menentukan `projected_end_balance` dan
-  /// `risk_status`, sehingga prediksi harus dimuat ulang setelah anggaran
-  /// disimpan. Seperti perubahan transaksi, penyegaran dilewati saat prediksi
-  /// belum pernah dimuat agar tidak ada request ganda.
-  Future<void> _reloadForBudgetChange(BudgetChange change) async {
-    if (isClosed) return;
-    if (state.status == MlStatus.initial) return;
-    await refresh();
-  }
-
-  /// Melepas langganan perubahan transaksi **dan** anggaran.
-  ///
-  /// Wajib dipanggil oleh pemilik cubit (mis. lewat `BlocProvider`) agar tidak
-  /// ada listener yang tertinggal.
   Future<void> disposeChangesSubscription() async {
     await _changeSubscription?.cancel();
     _changeSubscription = null;
@@ -210,6 +153,7 @@ class MlCubit extends Cubit<MlState> {
 
   @override
   Future<void> close() async {
+    ++_revision;
     await disposeChangesSubscription();
     return super.close();
   }

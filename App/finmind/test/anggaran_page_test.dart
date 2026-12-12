@@ -308,26 +308,18 @@ void main() {
       await pumpPage(tester);
 
       final row = find.byKey(const ValueKey('anggaran-current-expense-row'));
+      await reveal(tester, row);
       expect(row, findsOneWidget);
-      expect(
-        find.descendant(of: row, matching: find.text('Rp 1.350.000')),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Realisasi Rp 1.350.000'), findsOneWidget);
     });
 
     testWidgets('menampilkan sisa anggaran nyata dari backend', (tester) async {
       await pumpPage(tester);
 
       final row = find.byKey(const ValueKey('anggaran-remaining-row'));
+      await reveal(tester, row);
       expect(row, findsOneWidget);
-      expect(
-        find.descendant(of: row, matching: find.text('Rp 650.000')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: row, matching: find.text('Sisa anggaran')),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Sisa anggaran Rp 650.000'), findsOneWidget);
     });
 
     testWidgets('sisa anggaran dan proyeksi saldo tidak tertukar', (
@@ -339,18 +331,19 @@ void main() {
       final projection = find.byKey(
         const ValueKey('anggaran-projected-end-balance-value'),
       );
+      await reveal(tester, remainingRow);
 
       expect(remainingRow, findsOneWidget);
       expect(projection, findsOneWidget);
 
       // Sisa = 650.000, proyeksi saldo akhir = 500.000 — dua angka berbeda.
-      expect(
-        find.descendant(of: remainingRow, matching: find.text('Rp 650.000')),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Sisa anggaran Rp 650.000'), findsOneWidget);
       expect(tester.widget<Text>(projection).data, 'Rp 500.000');
       expect(
-        find.descendant(of: remainingRow, matching: find.text('Rp 500.000')),
+        find.descendant(
+          of: remainingRow,
+          matching: find.textContaining('Rp 500.000'),
+        ),
         findsNothing,
       );
     });
@@ -382,9 +375,9 @@ void main() {
         ],
       );
 
-      expect(find.text('Melebihi Anggaran'), findsWidgets);
-      expect(find.text('Kelebihan'), findsOneWidget);
-      expect(find.text('-Rp 400.000'), findsOneWidget);
+      expect(find.textContaining('Melebihi Anggaran'), findsWidgets);
+      await reveal(tester, find.byKey(const ValueKey('anggaran-remaining-row')));
+      expect(find.textContaining('Kelebihan -Rp 400.000'), findsOneWidget);
     });
   });
 
@@ -934,8 +927,15 @@ void main() {
       );
       await revealAndTap(tester, find.text('Simpan Perubahan'));
 
-      // Pesan tampil di dalam form dan form tetap terbuka.
-      expect(find.textContaining('Waktu tunggu habis'), findsOneWidget);
+      // Pesan tampil di dalam form dan form tetap terbuka. SnackBar juga
+      // menampilkan pesan yang sama, jadi cakupan pencarian dipersempit ke form.
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('anggaran-form-amount-field')),
+          matching: find.textContaining('Waktu tunggu habis'),
+        ),
+        findsOneWidget,
+      );
       expect(
         find.byKey(const ValueKey('anggaran-form-amount-field')),
         findsOneWidget,

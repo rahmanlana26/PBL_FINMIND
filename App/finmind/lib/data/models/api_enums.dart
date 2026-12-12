@@ -181,6 +181,12 @@ enum ModelStatus {
     'Data transaksi belum memenuhi syarat untuk diprediksi.',
   ),
 
+  notGenerated(
+    'NOT_GENERATED',
+    'Belum ada prediksi',
+    'Belum ada snapshot tersimpan. Jalankan prediksi untuk bulan berjalan.',
+  ),
+
   /// Status yang belum dikenal klien.
   unknown(
     'UNKNOWN',

@@ -27,26 +27,27 @@ class AuthRepository {
   final ApiClient _apiClient;
   final TokenStorage _tokenStorage;
 
-  /// Login memakai NIM/username dan password.
+  /// Login memakai email dan password.
   ///
   /// Bila berhasil, token langsung disimpan ke [TokenStorage] sehingga request
   /// berikutnya otomatis membawa header `Authorization`. Bila gagal, token
   /// lama tidak diubah dan [ApiException] dilempar ulang agar UI dapat
-  /// menampilkan pesan `detail` dari backend (mis. "NIM atau password tidak
+  /// menampilkan pesan `detail` dari backend (mis. "Email atau password tidak
   /// valid.").
   Future<LoginResponse> login({
-    required String nim,
+    required String email,
     required String password,
   }) async {
     final json = await _apiClient.post(
       ApiEndpoints.login,
-      data: LoginRequest(nim: nim, password: password).toJson(),
+      data: LoginRequest(email: email, password: password).toJson(),
       // Endpoint login tidak memerlukan token; mengirim token lama yang
       // kedaluwarsa tidak berguna dan hanya menambah header.
       authenticated: false,
     );
 
     final response = _parseLoginResponse(json);
+    _apiClient.invalidateSession();
     await _tokenStorage.saveToken(
       accessToken: response.accessToken,
       tokenType: response.tokenType,
@@ -74,6 +75,8 @@ class AuthRepository {
   /// diabaikan dan hanya [ApiErrorType.unauthorized] yang dianggap wajar
   /// (token memang sudah tidak berlaku).
   Future<void> logout() async {
+    _apiClient.invalidateSession();
+    final revision = _apiClient.sessionRevision;
     try {
       await _apiClient.post(ApiEndpoints.logout);
     } on ApiException catch (error) {
@@ -84,7 +87,9 @@ class AuthRepository {
       }
       // Diabaikan: tujuan utama logout adalah keluar dari perangkat ini.
     } finally {
-      await _tokenStorage.clearToken();
+      if (revision == _apiClient.sessionRevision) {
+        await _tokenStorage.clearToken();
+      }
     }
   }
 

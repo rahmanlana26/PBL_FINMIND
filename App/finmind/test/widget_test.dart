@@ -51,17 +51,17 @@ void main() {
   }
 
   testWidgets(
-    'SplashPage renders brand, CTA button, and navigates to LoginPage',
+    'SplashPage menampilkan merek tanpa tombol maupun titik-titik',
     (WidgetTester tester) async {
       await pumpMobilePage(tester, const SplashPage());
 
       expect(find.text('FinMind'), findsOneWidget);
-      expect(find.text('Mulai Sekarang'), findsOneWidget);
+      expect(find.text('Kelola keuangan kuliahmu'), findsOneWidget);
+      // Splash hanya menampilkan merek; navigasi dilakukan `RootGate` setelah
+      // jeda minimum, sehingga tidak ada CTA yang perlu ditekan pengguna.
+      expect(find.text('Mulai Sekarang'), findsNothing);
+      expect(find.byType(LoginPage), findsNothing);
       expect(tester.takeException(), isNull);
-
-      await tester.tap(find.text('Mulai Sekarang'));
-      await tester.pumpAndSettle();
-      expect(find.byType(LoginPage), findsOneWidget);
     },
   );
 

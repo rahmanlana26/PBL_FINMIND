@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:finmind/common/widgets/button/basic_app_button.dart';
-import 'package:finmind/common/widgets/finmind_app_bar.dart';
 import 'package:finmind/common/widgets/pill_tag.dart';
 import 'package:finmind/common/widgets/scaffold_with_navbar.dart';
 import 'package:finmind/common/widgets/state_view.dart';
@@ -18,8 +17,6 @@ import 'package:finmind/data/models/budget_prediction.dart';
 import 'package:finmind/presentation/bloc/budget/budget_cubit.dart';
 import 'package:finmind/presentation/bloc/budget/budget_state.dart';
 import 'package:finmind/presentation/helpers/anggaran_view.dart';
-
-import 'rekomendasi_keuangan_page.dart';
 
 /// Halaman Anggaran (Rencana Anggaran) FinMind.
 ///
@@ -44,8 +41,6 @@ class AnggaranPage extends StatefulWidget {
 }
 
 class _AnggaranPageState extends State<AnggaranPage> {
-  static const int _currentIndex = 2; // Tab Anggaran aktif
-
   /// Periode yang sedang dilihat (`YYYY-MM`); `null` berarti bulan berjalan.
   ///
   /// Disimpan di widget agar header tetap menampilkan bulan pilihan pengguna
@@ -54,6 +49,14 @@ class _AnggaranPageState extends State<AnggaranPage> {
 
   /// Mencegah permintaan awal berulang setiap kali tab dibuka kembali.
   bool _hasRequestedInitialLoad = false;
+
+  /// Wadah penyimpanan posisi gulir halaman ini.
+  ///
+  /// `TabPageSurface` meneruskan isi apa adanya saat berada di dalam
+  /// [MainShell], sehingga tidak ada `Scaffold` yang menyediakan
+  /// `PageStorageBucket`. Bucket milik halaman ini membuat
+  /// `PageStorageKey` pada `ListView` benar-benar menyimpan posisi gulir.
+  final PageStorageBucket _scrollBucket = PageStorageBucket();
 
   @override
   void initState() {
@@ -106,11 +109,9 @@ class _AnggaranPageState extends State<AnggaranPage> {
     await context.read<BudgetCubit?>()?.refresh();
   }
 
+  /// Berpindah ke tab Wawasan di dalam `MainShell` (bukan mendorong route).
   void _openRekomendasi() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const RekomendasiKeuanganPage()),
-    );
+    MainShell.maybeOf(context)?.selectTab(3);
   }
 
   // ── Bangun tampilan ────────────────────────────────────────────────────
@@ -123,42 +124,37 @@ class _AnggaranPageState extends State<AnggaranPage> {
       MediaQuery.sizeOf(context).width,
     );
 
-    return ScaffoldWithNavBar(
-      currentIndex: _currentIndex,
-      backgroundColor: AppColors.background,
-      appBar: FinMindAppBar(
-        badgeText: AppConstants.defaultSemesterBadge,
-        hasUnreadNotification: state?.error != null,
-        onNotificationTap: () {
-          final error = state?.error;
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                error?.message ?? 'Tidak ada pemberitahuan anggaran baru.',
+    // Isi tab Anggaran di dalam `MainShell`: AppBar & bilah menu disediakan
+    // shell, jadi halaman ini hanya mengembalikan konten yang dapat digulir.
+    // Diperlukan juga `PageStorage` sendiri agar posisi gulir bertahan ketika
+    // `TabPageSurface` meneruskan `child` tanpa `Scaffold` (mis. di dalam
+    // [MainShell]) — tanpa bucket, posisi gulir selalu kembali ke atas.
+    return TabPageSurface(
+      child: PageStorage(
+        bucket: _scrollBucket,
+        child: ScrollConfiguration(
+          behavior: ScrollConfiguration.of(context).copyWith(
+            scrollbars: false,
+            dragDevices: {PointerDeviceKind.touch, PointerDeviceKind.mouse},
+          ),
+          child: RefreshIndicator(
+            onRefresh: _refresh,
+            color: AppColors.primaryNavy,
+            child: ListView(
+              // Kunci ini membuat `ScrollPosition` bertahan walaupun halaman
+              // dibangun ulang saat `MainShell` berganti tab.
+              key: const PageStorageKey<String>('anggaran-scroll'),
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: ClampingScrollPhysics(),
               ),
+              padding: EdgeInsets.fromLTRB(
+                horizontalPad,
+                8.0,
+                horizontalPad,
+                AppConstants.bottomScrollPadding,
+              ),
+              children: _buildBody(state, activeBudget),
             ),
-          );
-        },
-      ),
-      body: ScrollConfiguration(
-        behavior: ScrollConfiguration.of(context).copyWith(
-          scrollbars: false,
-          dragDevices: {PointerDeviceKind.touch, PointerDeviceKind.mouse},
-        ),
-        child: RefreshIndicator(
-          onRefresh: _refresh,
-          color: AppColors.primaryNavy,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(
-              parent: ClampingScrollPhysics(),
-            ),
-            padding: EdgeInsets.fromLTRB(
-              horizontalPad,
-              8.0,
-              horizontalPad,
-              AppConstants.bottomScrollPadding,
-            ),
-            children: _buildBody(state, activeBudget),
           ),
         ),
       ),
@@ -484,76 +480,33 @@ class _AnggaranPageState extends State<AnggaranPage> {
             ),
           ),
           const SizedBox(height: 14),
-          _buildValueRow(
+          Text(
+            'Realisasi ${formatRupiah(AnggaranView.currentExpense(budget))}',
             key: const ValueKey('anggaran-current-expense-row'),
-            label: 'Realisasi pengeluaran',
-            value: formatRupiah(AnggaranView.currentExpense(budget)),
-            hint: 'Dihitung dari transaksi tercatat',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 12,
+              color: AppColors.textSecondary,
+            ),
           ),
-          const Divider(height: 18, color: AppColors.divider),
-          _buildValueRow(
+          const SizedBox(height: 6),
+          Text(
+            '${AnggaranView.remainingLabel(budget)} '
+            '${formatRupiah(remaining)}',
             key: const ValueKey('anggaran-remaining-row'),
-            label: AnggaranView.remainingLabel(budget),
-            value: formatRupiah(remaining),
-            valueColor: remaining < 0
-                ? AppColors.dangerDark
-                : AppColors.primaryDark,
-            hint: 'Anggaran dikurangi realisasi, tanpa angka prediksi',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.bold,
+              color: remaining < 0
+                  ? AppColors.dangerDark
+                  : AppColors.primaryDark,
+            ),
           ),
         ],
       ),
-    );
-  }
-
-  /// Baris label–nilai dengan keterangan kecil di bawah label.
-  Widget _buildValueRow({
-    Key? key,
-    required String label,
-    required String value,
-    String? hint,
-    Color? valueColor,
-  }) {
-    return Row(
-      key: key,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              if (hint != null) ...[
-                const SizedBox(height: 2),
-                Text(
-                  hint,
-                  style: const TextStyle(
-                    fontSize: 9.5,
-                    height: 1.3,
-                    color: AppColors.textMuted,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(width: 10),
-        Text(
-          value,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.bold,
-            color: valueColor ?? AppColors.primaryDark,
-          ),
-        ),
-      ],
     );
   }
 
