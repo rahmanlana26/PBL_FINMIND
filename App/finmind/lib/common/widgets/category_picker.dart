@@ -263,7 +263,7 @@ class _CategoryPickerState extends State<CategoryPicker> {
         child: Row(
           children: [
             Icon(
-              CategoryVisualMapper.iconFor(kategori.ikon),
+              CategoryVisualMapper.iconOf(kategori),
               color: isSelected
                   ? Colors.white
                   : CategoryVisualMapper.colorFor(kategori.warna),
@@ -306,7 +306,7 @@ class _CategoryPickerState extends State<CategoryPicker> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
-              CategoryVisualMapper.iconFor(kategori.ikon),
+              CategoryVisualMapper.iconOf(kategori),
               color: isSelected
                   ? Colors.white
                   : CategoryVisualMapper.colorFor(kategori.warna),

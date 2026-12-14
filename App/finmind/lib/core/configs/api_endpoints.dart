@@ -10,6 +10,7 @@ class ApiEndpoints {
   // ── Autentikasi (`app/routers/auth.py`) ──
   /// `POST` — login REST API. Body: `{ "email": String, "password": String }`.
   static const String login = '/api/auth/login';
+  static const String register = '/api/auth/register';
 
   /// `GET` — profil pengguna aktif (butuh Bearer token).
   static const String me = '/api/auth/me';

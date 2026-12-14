@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:finmind/core/configs/theme/app_colors.dart';
+import 'package:finmind/core/configs/app_constants.dart';
 import 'package:finmind/data/models/category.dart';
 
 /// Menerjemahkan `ikon` dan `warna` dari [Category] menjadi tipe Flutter.
@@ -28,6 +29,16 @@ abstract final class CategoryVisualMapper {
   /// yang dikirim backend. Tambahkan entri baru di sini bila seed kategori
   /// menambah ikon.
   static const Map<String, IconData> _iconMap = <String, IconData>{
+    // Nama ikon yang dipakai seeder backend.
+    'utensils': Icons.restaurant_outlined,
+    'car': Icons.directions_car_outlined,
+    'book': Icons.menu_book_outlined,
+    'sparkles': Icons.local_cafe_outlined,
+    'heart': Icons.medical_services_outlined,
+    'wallet': Icons.account_balance_wallet_outlined,
+    'award': Icons.school_outlined,
+    'briefcase': Icons.work_outline,
+    'plus-circle': Icons.add_circle_outline,
     // Umum / default
     'tag': Icons.tag,
     'label': Icons.label_outline,
@@ -85,6 +96,14 @@ abstract final class CategoryVisualMapper {
     return _iconMap[key] ?? fallbackIcon;
   }
 
+  /// Gunakan ikon khusus server; kategori dengan ikon tag mengikuti namanya.
+  static IconData iconForCategory(String nama, {String? ikon}) {
+    final key = ikon?.trim().toLowerCase() ?? '';
+    if (key != 'tag' && _iconMap.containsKey(key)) return _iconMap[key]!;
+    final category = AppConstants.resolveCategory(nama);
+    return category.matches(nama) ? category.icon : Icons.category_outlined;
+  }
+
   /// Mengubah hex string dari backend (`#RRGGBB` / `#AARRGGBB`) menjadi [Color].
   ///
   /// Menerima bentuk dengan atau tanpa `#`, 6 digit (`#3b82f6`) maupun 8 digit
@@ -120,7 +139,8 @@ abstract final class CategoryVisualMapper {
   }
 
   /// Ikon untuk [Category]; `null` dianggap kategori tak dikenal.
-  static IconData iconOf(Category? category) => iconFor(category?.ikon);
+  static IconData iconOf(Category? category) =>
+      iconForCategory(category?.nama ?? '', ikon: category?.ikon);
 
   /// Warna aksen untuk [Category]; `null` dianggap kategori tak dikenal.
   static Color colorOf(Category? category) => colorFor(category?.warna);

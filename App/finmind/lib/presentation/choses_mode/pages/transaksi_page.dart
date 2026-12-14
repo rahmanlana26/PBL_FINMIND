@@ -498,7 +498,7 @@ class _TransaksiPageState extends State<TransaksiPage> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Arus Kas â€¢ $judulBulan',
+                        'Arus Kas - $judulBulan',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -854,7 +854,10 @@ class _TransaksiPageState extends State<TransaksiPage> {
     final kat = _cariKategori(transaksi.kategori);
     final warna = CategoryVisualMapper.colorFor(kat?.warna);
     final background = CategoryVisualMapper.backgroundFor(kat?.warna);
-    final ikon = CategoryVisualMapper.iconFor(kat?.ikon);
+    final ikon = CategoryVisualMapper.iconForCategory(
+      transaksi.kategori,
+      ikon: kat?.ikon,
+    );
     final amountText = formatRupiah(
       transaksi.signedNominal,
       showPlusSign: transaksi.isIncome,

@@ -5,6 +5,43 @@ import 'package:finmind/core/configs/theme/app_colors.dart';
 import 'package:finmind/presentation/helpers/category_visual_mapper.dart';
 
 void main() {
+  test('ikon tag kategori server mengikuti nama kategori', () {
+    expect(CategoryVisualMapper.iconFor('utensils'), Icons.restaurant_outlined);
+    expect(CategoryVisualMapper.iconFor('car'), Icons.directions_car_outlined);
+    expect(CategoryVisualMapper.iconFor('book'), Icons.menu_book_outlined);
+    expect(CategoryVisualMapper.iconFor('briefcase'), Icons.work_outline);
+    expect(
+      CategoryVisualMapper.iconForCategory('Makanan & Minuman', ikon: 'tag'),
+      Icons.restaurant_outlined,
+    );
+    expect(
+      CategoryVisualMapper.iconForCategory('Hiburan & Gaya Hidup', ikon: 'tag'),
+      Icons.local_cafe_outlined,
+    );
+    expect(
+      CategoryVisualMapper.iconForCategory('Kos & Utilitas'),
+      Icons.home_outlined,
+    );
+    expect(
+      CategoryVisualMapper.iconForCategory(
+        'Freelance / Part-time',
+        ikon: 'tag',
+      ),
+      Icons.work_outline,
+    );
+    expect(
+      CategoryVisualMapper.iconForCategory(
+        'Makanan & Minuman',
+        ikon: 'local_cafe',
+      ),
+      Icons.local_cafe_outlined,
+    );
+    expect(
+      CategoryVisualMapper.iconForCategory('Kustom', ikon: 'tag'),
+      Icons.category_outlined,
+    );
+  });
+
   group('CategoryVisualMapper.iconFor', () {
     test('memetakan nama ikon backend ke IconData Material', () {
       expect(CategoryVisualMapper.iconFor('restaurant'), isNotNull);

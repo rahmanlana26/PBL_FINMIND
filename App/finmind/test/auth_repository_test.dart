@@ -28,33 +28,82 @@ Map<String, dynamic> _loginBody({
 };
 
 void main() {
-  group('AuthRepository.login', () {
-    test('mengirim body email+password ke /api/auth/login tanpa token', () async {
-      final adapter = FakeResponseAdapter.ok(_loginBody());
-      final tokenStorage = FakeTokenStorage();
-      final repository = AuthRepository(
-        apiClient: buildTestApiClient(
-          adapter: adapter,
-          tokenStorage: tokenStorage,
-        ),
-        tokenStorage: tokenStorage,
-      );
-
-      await repository.login(
-        email: '  Arya.Ramadhan@FinMind.app  ',
-        password: 'rahasia',
-      );
-
-      final request = adapter.lastRequest!;
-      expect(request.path, ApiEndpoints.login);
-      expect(request.method, 'POST');
-      // Email dinormalkan (dipangkas + huruf kecil) seperti backend.
-      expect(request.data, {
-        'email': 'arya.ramadhan@finmind.app',
-        'password': 'rahasia',
-      });
-      expect(request.headers.containsKey('Authorization'), isFalse);
+  test('register mengirim data akun ke server tanpa menyimpan sesi', () async {
+    final adapter = FakeResponseAdapter(201, _loginBody()['user']);
+    final storage = FakeTokenStorage();
+    final repository = AuthRepository(
+      apiClient: buildTestApiClient(adapter: adapter, tokenStorage: storage),
+    );
+    final user = await repository.register(
+      nama: ' Arya Ramadhan ',
+      email: ' Arya@Finmind.app ',
+      password: 'SandiAkun123',
+      nim: ' 123 ',
+    );
+    expect(user.nama, 'Arya Ramadhan');
+    expect(adapter.lastRequest!.path, ApiEndpoints.register);
+    expect(adapter.lastRequest!.data, {
+      'nama': 'Arya Ramadhan',
+      'email': 'arya@finmind.app',
+      'password': 'SandiAkun123',
+      'nim': '123',
     });
+    expect(adapter.lastRequest!.headers.containsKey('Authorization'), isFalse);
+    expect(await storage.hasToken(), isFalse);
+  });
+
+  test('register menampilkan kegagalan duplikat dari server', () async {
+    final repository = AuthRepository(
+      apiClient: buildTestApiClient(
+        adapter: FakeResponseAdapter.error(409, 'Email sudah terdaftar.'),
+      ),
+    );
+    await expectLater(
+      repository.register(
+        nama: 'Budi',
+        email: 'budi@example.com',
+        password: 'SandiAkun123',
+      ),
+      throwsA(
+        isA<ApiException>().having(
+          (e) => e.message,
+          'message',
+          'Email sudah terdaftar.',
+        ),
+      ),
+    );
+  });
+
+  group('AuthRepository.login', () {
+    test(
+      'mengirim body email+password ke /api/auth/login tanpa token',
+      () async {
+        final adapter = FakeResponseAdapter.ok(_loginBody());
+        final tokenStorage = FakeTokenStorage();
+        final repository = AuthRepository(
+          apiClient: buildTestApiClient(
+            adapter: adapter,
+            tokenStorage: tokenStorage,
+          ),
+          tokenStorage: tokenStorage,
+        );
+
+        await repository.login(
+          email: '  Arya.Ramadhan@FinMind.app  ',
+          password: 'rahasia',
+        );
+
+        final request = adapter.lastRequest!;
+        expect(request.path, ApiEndpoints.login);
+        expect(request.method, 'POST');
+        // Email dinormalkan (dipangkas + huruf kecil) seperti backend.
+        expect(request.data, {
+          'email': 'arya.ramadhan@finmind.app',
+          'password': 'rahasia',
+        });
+        expect(request.headers.containsKey('Authorization'), isFalse);
+      },
+    );
 
     test('menyimpan access_token sehingga sesi lokal aktif', () async {
       final adapter = FakeResponseAdapter.ok(_loginBody(token: 'jwt-xyz'));

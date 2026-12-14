@@ -27,6 +27,26 @@ class AuthRepository {
   final ApiClient _apiClient;
   final TokenStorage _tokenStorage;
 
+  /// Membuat akun mahasiswa; setelah berhasil pengguna masuk lewat login.
+  Future<User> register({
+    required String nama,
+    required String email,
+    required String password,
+    String? nim,
+  }) async {
+    final json = await _apiClient.post(
+      ApiEndpoints.register,
+      authenticated: false,
+      data: {
+        'nama': nama.trim(),
+        'email': email.trim().toLowerCase(),
+        'password': password,
+        if (nim != null && nim.trim().isNotEmpty) 'nim': nim.trim(),
+      },
+    );
+    return _parseUser(json);
+  }
+
   /// Login memakai email dan password.
   ///
   /// Bila berhasil, token langsung disimpan ke [TokenStorage] sehingga request

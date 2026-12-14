@@ -302,14 +302,23 @@ extension _LoginPageSections on _LoginPageState {
             style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
           ),
           GestureDetector(
-            onTap: () {
-              Navigator.push(
+            onTap: () async {
+              final email = await Navigator.push<String>(
                 context,
                 MaterialPageRoute(builder: (context) => const RegisterPage()),
               );
+              if (!mounted || email == null) return;
+              _emailController.text = email;
+              _passwordController.clear();
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Akun berhasil dibuat. Silakan masuk.'),
+                ),
+              );
             },
             child: const Text(
-              'Cara Mendapatkan Akun',
+              'Daftar Akun',
               style: TextStyle(
                 color: AppColors.primaryDark,
                 fontWeight: FontWeight.bold,

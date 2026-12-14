@@ -83,7 +83,7 @@ class AppConstants {
     color: AppColors.primary,
     backgroundColor: AppColors.lightBlueBackground,
     type: TransactionType.income,
-    aliases: ['Kiriman Ortu', 'Kiriman Uang Saku'],
+    aliases: ['Kiriman Ortu', 'Kiriman Uang Saku', 'Uang Saku / Kiriman'],
   );
 
   static const CategoryItem catBeasiswa = CategoryItem(
@@ -104,7 +104,7 @@ class AppConstants {
     color: AppColors.successDark,
     backgroundColor: AppColors.successLight,
     type: TransactionType.income,
-    aliases: ['Magang', 'Freelance', 'Honor Magang'],
+    aliases: ['Magang', 'Freelance', 'Honor Magang', 'Freelance / Part-time'],
   );
 
   static const CategoryItem catJualBekas = CategoryItem(
@@ -186,6 +186,7 @@ class AppConstants {
       'Kebutuhan Kuliah',
       'Kuliah & Edukasi',
       'Kuliah',
+      'Akademik & Buku',
     ],
   );
 
@@ -202,6 +203,7 @@ class AppConstants {
       'Biaya Kos & Listrik',
       'Paket Data & Tagihan',
       'Tagihan',
+      'Kos & Utilitas',
     ],
   );
 
@@ -218,6 +220,7 @@ class AppConstants {
       'Hiburan & Sosial',
       'Hiburan & Nongkrong',
       'Hiburan & Santai',
+      'Hiburan & Gaya Hidup',
     ],
   );
 

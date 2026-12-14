@@ -242,7 +242,10 @@ class _DetailTransaksiPageState extends State<DetailTransaksiPage> {
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  CategoryVisualMapper.iconFor(kategori?.ikon),
+                  CategoryVisualMapper.iconForCategory(
+                    transaksi.kategori,
+                    ikon: kategori?.ikon,
+                  ),
                   color: warna,
                   size: 22,
                 ),
