@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmind/common/widgets/feature_tutorial.dart';
 
 import 'package:finmind/core/configs/theme/app_colors.dart';
 
@@ -17,7 +18,14 @@ import 'package:finmind/core/configs/theme/app_colors.dart';
 /// hentakan. Ikon `+` berputar 45° menjadi `×` agar pengguna tahu pop-up sedang
 /// terbuka dan bisa ditutup dengan tombol yang sama.
 class QuickActionFab extends StatefulWidget {
-  const QuickActionFab({super.key, required this.onSelect, this.heroTag});
+  const QuickActionFab({
+    super.key,
+    required this.onSelect,
+    this.heroTag,
+    this.tutorialTarget = false,
+  });
+
+  final bool tutorialTarget;
 
   /// Dipanggil setelah pop-up ditutup. `true` berarti pengguna memilih
   /// pemasukan, `false` berarti pengeluaran.
@@ -98,13 +106,14 @@ class _QuickActionFabState extends State<QuickActionFab>
           Positioned(
             right: 0,
             bottom: 0,
-            child: _buildMainButton(),
+            child: SizedBox(
+              key: widget.tutorialTarget
+                  ? TutorialTargets.maybeOf(context)?.addTransaction
+                  : null,
+              child: _buildMainButton(),
+            ),
           ),
-          Positioned(
-            right: 2,
-            bottom: 62,
-            child: _buildOptions(),
-          ),
+          Positioned(right: 2, bottom: 62, child: _buildOptions()),
         ],
       ),
     );

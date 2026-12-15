@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:finmind/common/widgets/feature_tutorial.dart';
+import 'package:finmind/data/tutorial_preferences.dart';
+import 'package:finmind/presentation/bloc/auth/auth_cubit.dart';
 
 import 'package:finmind/core/configs/app_constants.dart';
 import 'package:finmind/core/configs/theme/app_colors.dart';
@@ -54,12 +57,14 @@ class FinMindBottomNavBar extends StatelessWidget {
     required this.onTap,
     List<FinMindNavItem>? items,
     this.backgroundColor,
+    this.itemKeys,
   }) : items = items ?? FinMindNavItem.defaults;
 
   final int currentIndex;
   final ValueChanged<int> onTap;
   final List<FinMindNavItem> items;
   final Color? backgroundColor;
+  final List<GlobalKey>? itemKeys;
 
   @override
   Widget build(BuildContext context) {
@@ -105,6 +110,7 @@ class FinMindBottomNavBar extends StatelessWidget {
 
                   return Expanded(
                     child: GestureDetector(
+                      key: itemKeys?[index],
                       behavior: HitTestBehavior.opaque,
                       onTap: () => onTap(index),
                       child: Column(
@@ -340,6 +346,122 @@ class MainShellState extends State<MainShell>
   /// sudah dibuka tetap utuh saat pengguna berpindah-pindah.
   late final Set<int> _visitedTabs = {_currentIndex};
 
+  final _navKeys = List.generate(_tabCount, (_) => GlobalKey());
+  final _addKey = GlobalKey();
+  final _profileKey = GlobalKey();
+  final _notificationKey = GlobalKey();
+  final _tutorialPreferences = TutorialPreferences();
+  int? _tutorialIndex;
+  int? _tutorialUserId;
+  int _tutorialCheck = 0;
+  int? _checkedUserId;
+
+  late final List<TutorialStep> _tutorialSteps = [
+    const TutorialStep(
+      'Kenali FinMind, yuk!',
+      'Kelola uang kuliah dan kebutuhan harian selangkah demi selangkah. Ikuti panduan singkat ini untuk mengenali tombol dan alurnya.',
+      'Alurnya: catat uang masuk → catat belanja → atur anggaran → baca wawasan. Panduan bisa diulang lewat tombol bantuan (?).',
+      Icons.waving_hand_rounded,
+    ),
+    TutorialStep(
+      'Beranda: ringkasan uangmu',
+      'Di sini kamu bisa melihat saldo, total pemasukan, pengeluaran, dan transaksi terbaru. Pilih bulan pada ringkasan untuk melihat periode lain.',
+      'Saldo berasal dari transaksi yang kamu catat. Belum ada data? Mulai dengan pemasukan pertamamu.',
+      Icons.home_rounded,
+      target: _navKeys[0],
+    ),
+    TutorialStep(
+      'Tombol + untuk mencatat',
+      'Ketuk +, lalu pilih Pemasukan untuk uang saku atau Pengeluaran untuk belanja. Isi nominal, kategori, tanggal, dan keterangan sesuai formulir, lalu simpan.',
+      'Contoh: catat uang saku sebagai pemasukan, lalu biaya makan sebagai pengeluaran. Saldo akan mengikuti catatanmu.',
+      Icons.add_circle_outline_rounded,
+      target: _addKey,
+    ),
+    TutorialStep(
+      'Transaksi: cek catatanmu',
+      'Buka menu Transaksi untuk menelusuri pemasukan dan pengeluaran. Gunakan pencarian atau filter untuk menemukan catatan, lalu ketuk transaksi untuk melihat detailnya.',
+      'Biasakan mencatat setelah bertransaksi agar ringkasan keuangan tetap sesuai.',
+      Icons.receipt_long_rounded,
+      tab: 1,
+      target: _navKeys[1],
+    ),
+    TutorialStep(
+      'Anggaran: beri batas belanja',
+      'Buka menu Anggaran untuk mengatur batas total pengeluaran pada bulan yang dipilih. Pantau pemakaiannya saat kamu mencatat pengeluaran.',
+      'Pertimbangkan kebutuhan rutin seperti makan dan transportasi saat menentukan anggaran bulanan. Sesuaikan batasnya dengan uang yang tersedia.',
+      Icons.pie_chart_rounded,
+      tab: 2,
+      target: _navKeys[2],
+    ),
+    TutorialStep(
+      'Wawasan: pahami kebiasaanmu',
+      'Buka Wawasan untuk membaca analisis dan rekomendasi berdasarkan data keuanganmu. Gunakan hasilnya untuk mengevaluasi pengeluaran dan merencanakan bulan berikutnya.',
+      'Jika data belum cukup, terus catat transaksi. Analisis membutuhkan riwayat yang memadai.',
+      Icons.insights_rounded,
+      tab: 3,
+      target: _navKeys[3],
+    ),
+    TutorialStep(
+      'Pemberitahuan aplikasi',
+      'Tombol lonceng membuka pemberitahuan yang tersedia pada halaman aktif, termasuk informasi status analisis atau anggaran.',
+      'Periksa pemberitahuan saat kamu membutuhkan informasi tambahan tentang kondisi data.',
+      Icons.notifications_outlined,
+      target: _notificationKey,
+    ),
+    TutorialStep(
+      'Siap mulai dari catatan pertama',
+      'Tombol avatar membuka profil dan pengaturan akunmu. Setelah panduan ini selesai, kamu kembali ke Beranda dan bisa mulai mencatat lewat tombol +.',
+      'Butuh pengingat? Ketuk tombol bantuan (?) di bagian atas untuk mengulang panduan kapan saja.',
+      Icons.person_outline_rounded,
+      target: _profileKey,
+    ),
+  ];
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final user = context.watch<AuthCubit?>()?.state.user;
+    if (user == null || user.isAdmin || _checkedUserId == user.id) return;
+    _checkedUserId = user.id;
+    final check = ++_tutorialCheck;
+    _checkTutorial(user.id, check);
+  }
+
+  Future<void> _checkTutorial(int userId, int check) async {
+    final completed = await _tutorialPreferences.isCompleted(userId);
+    if (!mounted || check != _tutorialCheck || completed) return;
+    _startTutorial(userId);
+  }
+
+  void _startTutorial([int? userId]) {
+    if (!mounted) return;
+    setState(() {
+      _tutorialUserId = userId ?? context.read<AuthCubit?>()?.state.user?.id;
+      _tutorialIndex = 0;
+    });
+    selectTab(0);
+  }
+
+  void _moveTutorial(int index) {
+    setState(() => _tutorialIndex = index);
+    selectTab(_tutorialSteps[index].tab);
+  }
+
+  Future<void> _finishTutorial() async {
+    final userId = _tutorialUserId;
+    setState(() => _tutorialIndex = null);
+    selectTab(0);
+    if (userId != null) await _tutorialPreferences.complete(userId);
+  }
+
+  List<Widget> get _helpActions => [
+    IconButton(
+      tooltip: 'Panduan penggunaan',
+      onPressed: _startTutorial,
+      icon: const Icon(Icons.help_outline_rounded, color: AppColors.primary),
+    ),
+  ];
+
   @override
   void dispose() {
     _transition.dispose();
@@ -387,16 +509,19 @@ class MainShellState extends State<MainShell>
   /// tidak ikut beranimasi.
   PreferredSizeWidget _appBarFor(int index) {
     return switch (index) {
-      1 => const FinMindAppBar(
+      1 => FinMindAppBar(
+        extraActions: _helpActions,
         badgeText: AppConstants.defaultSemesterBadge,
         hasUnreadNotification: true,
       ),
       2 => FinMindAppBar(
+        extraActions: _helpActions,
         badgeText: AppConstants.defaultSemesterBadge,
         hasUnreadNotification: _budgetHasError(),
         onNotificationTap: () => _notify(2, _showBudgetNotificationHint),
       ),
       _ => FinMindAppBar(
+        extraActions: _helpActions,
         badgeText: AppConstants.defaultSemesterBadge,
         onNotificationTap: () => _notify(0, _showNotificationHint),
       ),
@@ -435,33 +560,75 @@ class MainShellState extends State<MainShell>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: _appBarFor(_currentIndex),
-      body: SafeArea(
-        bottom: false,
-        // `IndexedStack` sengaja berada **di luar** animasi. Bila ia menjadi
-        // anak `AnimatedSwitcher`, setiap pergantian tab akan membuang seluruh
-        // subtree — termasuk `State` keempat halaman — sehingga data dimuat
-        // ulang dan efek "semua halaman ter-refresh" kembali terjadi.
-        //
-        // Animasi hanya berupa **fade-in tanpa geser**: pergeseran posisi
-        // (slide) membuat isi tab terlihat "melompat" lalu berkedip karena
-        // area yang belum terisi memperlihatkan latar belakang. Fade murni
-        // dengan kurva `easeOut` memberi kesan tenang dan tidak mengubah
-        // tata letak apa pun.
-        child: FadeTransition(
-          opacity: CurvedAnimation(
-            parent: _transition,
-            curve: Curves.easeOut,
+    return TutorialTargets(
+      addTransaction: _addKey,
+      profile: _profileKey,
+      notifications: _notificationKey,
+      child: Stack(
+        children: [
+          ExcludeSemantics(
+            excluding: _tutorialIndex != null,
+            child: Scaffold(
+              backgroundColor: AppColors.background,
+              appBar: _appBarFor(_currentIndex),
+              body: SafeArea(
+                bottom: false,
+                // `IndexedStack` sengaja berada **di luar** animasi. Bila ia menjadi
+                // anak `AnimatedSwitcher`, setiap pergantian tab akan membuang seluruh
+                // subtree — termasuk `State` keempat halaman — sehingga data dimuat
+                // ulang dan efek "semua halaman ter-refresh" kembali terjadi.
+                //
+                // Animasi hanya berupa **fade-in tanpa geser**: pergeseran posisi
+                // (slide) membuat isi tab terlihat "melompat" lalu berkedip karena
+                // area yang belum terisi memperlihatkan latar belakang. Fade murni
+                // dengan kurva `easeOut` memberi kesan tenang dan tidak mengubah
+                // tata letak apa pun.
+                child: FadeTransition(
+                  opacity: CurvedAnimation(
+                    parent: _transition,
+                    curve: Curves.easeOut,
+                  ),
+                  child: _buildTabBody(_currentIndex),
+                ),
+              ),
+              bottomNavigationBar: FinMindBottomNavBar(
+                itemKeys: _navKeys,
+                currentIndex: _currentIndex,
+                backgroundColor: AppColors.background,
+                onTap: selectTab,
+              ),
+            ),
           ),
-          child: _buildTabBody(_currentIndex),
-        ),
-      ),
-      bottomNavigationBar: FinMindBottomNavBar(
-        currentIndex: _currentIndex,
-        backgroundColor: AppColors.background,
-        onTap: selectTab,
+          if (_tutorialIndex case final int index)
+            Positioned.fill(
+              child: PopScope(
+                canPop: false,
+                onPopInvokedWithResult: (didPop, result) {
+                  if (!didPop) {
+                    if (index > 0) {
+                      _moveTutorial(index - 1);
+                    } else {
+                      _finishTutorial();
+                    }
+                  }
+                },
+                child: FeatureTutorial(
+                  step: _tutorialSteps[index],
+                  index: index,
+                  count: _tutorialSteps.length,
+                  onBack: () => _moveTutorial(index - 1),
+                  onSkip: _finishTutorial,
+                  onNext: () {
+                    if (index == _tutorialSteps.length - 1) {
+                      _finishTutorial();
+                    } else {
+                      _moveTutorial(index + 1);
+                    }
+                  },
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

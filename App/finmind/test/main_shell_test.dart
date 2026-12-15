@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:finmind/common/widgets/feature_tutorial.dart';
+import 'package:finmind/data/tutorial_preferences.dart';
+import 'package:finmind/presentation/bloc/auth/auth_cubit.dart';
 
 import 'package:finmind/common/widgets/scaffold_with_navbar.dart';
 import 'package:finmind/core/configs/app_constants.dart';
@@ -32,6 +36,7 @@ void main() {
     WidgetTester tester, {
     int initialIndex = 0,
     DashboardSummary? summary,
+    AuthCubit? auth,
   }) async {
     final dashboard = DashboardCubit(
       dashboardRepository: FakeDashboardRepository(summary: summary),
@@ -58,6 +63,7 @@ void main() {
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
+          if (auth != null) BlocProvider<AuthCubit>.value(value: auth),
           BlocProvider<DashboardCubit>.value(value: dashboard),
           BlocProvider<BudgetCubit>.value(value: budget),
           BlocProvider<MlCubit>.value(value: ml),
@@ -81,6 +87,67 @@ void main() {
     await tester.tap(find.text(AppConstants.bottomNavLabels[index]).last);
     await tester.pumpAndSettle();
   }
+
+  testWidgets('tutorial pertama mengikuti fitur, selesai, dan bisa diulang', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final auth = AuthCubit(authRepository: FakeAuthRepository());
+    addTearDown(auth.close);
+    await auth.checkSession();
+    await pumpShell(tester, auth: auth);
+    expect(find.text('Kenali FinMind, yuk!'), findsOneWidget);
+    final expectedTabs = [0, 0, 1, 2, 3, 0, 0];
+    for (final tab in expectedTabs) {
+      await tester.tap(find.widgetWithText(FilledButton, 'Lanjut'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.state<MainShellState>(find.byType(MainShell)).currentIndex,
+        tab,
+      );
+      expect(tester.takeException(), isNull);
+    }
+    await tester.tap(find.widgetWithText(FilledButton, 'Mulai catat keuangan'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FeatureTutorial), findsNothing);
+    expect(
+      await TutorialPreferences().isCompleted(auth.state.user!.id),
+      isTrue,
+    );
+    expect(await TutorialPreferences().isCompleted(999), isFalse);
+    await tester.tap(find.byTooltip('Panduan penggunaan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kenali FinMind, yuk!'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, 'Lewati'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FeatureTutorial), findsNothing);
+  });
+
+  testWidgets('akun yang sudah selesai tidak melihat tutorial otomatis', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({TutorialPreferences.key(1): true});
+    final auth = AuthCubit(authRepository: FakeAuthRepository());
+    addTearDown(auth.close);
+    await auth.checkSession();
+    await pumpShell(tester, auth: auth);
+    expect(find.byType(FeatureTutorial), findsNothing);
+  });
+
+  testWidgets('tutorial bisa kembali dan tetap terbaca pada layar pendek', (
+    tester,
+  ) async {
+    await pumpShell(tester);
+    await tester.binding.setSurfaceSize(const Size(360, 640));
+    await tester.tap(find.byTooltip('Panduan penggunaan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Lanjut'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Kembali'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kenali FinMind, yuk!'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   group('MainShell perpindahan tab', () {
     testWidgets('Selengkapnya membuka Wawasan dengan periode rekomendasi', (

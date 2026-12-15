@@ -338,6 +338,7 @@ class _DashboardPageState extends State<DashboardPage> {
             right: horizontalPad - 4,
             bottom: 12,
             child: QuickActionFab(
+              tutorialTarget: true,
               onSelect: (isIncome) {
                 if (isIncome) {
                   _openTambahPemasukan();

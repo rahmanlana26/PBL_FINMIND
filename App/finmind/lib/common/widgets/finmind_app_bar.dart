@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:finmind/common/widgets/feature_tutorial.dart';
 import 'package:finmind/common/widgets/pill_tag.dart';
 import 'package:finmind/core/configs/app_constants.dart';
 import 'package:finmind/core/configs/assets/app_images.dart';
@@ -152,6 +153,7 @@ class FinMindAppBar extends StatelessWidget implements PreferredSizeWidget {
                 clipBehavior: Clip.none,
                 children: [
                   IconButton(
+                    key: TutorialTargets.maybeOf(context)?.notifications,
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints.tightFor(
                       width: 40,
@@ -196,6 +198,7 @@ class FinMindAppBar extends StatelessWidget implements PreferredSizeWidget {
             padding: EdgeInsets.only(right: horizontalPad),
             child: Center(
               child: Material(
+                key: TutorialTargets.maybeOf(context)?.profile,
                 color: AppColors.primaryDark,
                 shape: const CircleBorder(),
                 child: InkWell(
